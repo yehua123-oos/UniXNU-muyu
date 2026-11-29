@@ -49,7 +49,10 @@ jobs:
           repository: Allenwdk/UniXNU
           ref: uke
           path: UniXNU
-          submodules: recursive
+          # Not recursive: the uke tree pins drivers/NativeMetal to 6dcd4cbb, which
+          # upstream no longer serves ("not our ref"), so a recursive checkout fails
+          # before any check runs. Nothing in this workflow needs the submodules --
+          # it only runs scripts/, and check-xnu-patch-set.sh works on the main tree.
 
       - name: Set up Python
         uses: actions/setup-python@v5
