@@ -112,6 +112,26 @@ recovery 里拉 userdata 持久窗口这条**没被杀**，而且成了 11-13 �
 **已处理**：`check-xnu-patch-set.sh` 用一个具名清单 `KNOWN_BROKEN` 显式跳过它并打印 `SKIP:`，
 其余补丁照常逐个 `apply --check`。修好后把它从清单里删掉即可。
 
+## ❌ 10. 17 线补丁层与它自己钉的 XNU 源码不匹配
+
+2026-11-29 把 17 线切成主线后逐条实测（对 `d8b8029`，即 `xnu-10063.141.1`，也是 `line-ipados-17`
+的 `unixnu.lock` 所钉的 commit）：
+
+| 补丁 | 结果 |
+| --- | --- |
+| `offline-owner-root-auth-bypass` 等 **11 个** | ✅ 打得上 |
+| `zzzz-offline-owner-systemos-bringup` | ✗ 依赖 `XNU_OWNER_DATA_MOUNT` 代码块，17 线源码里没有 |
+| `zzzzzz-video-console-text` | ✗ **文件截断**（980 B / 22 行，hunk 头却写 5→13 行） |
+| `zzzzzzz-last-panic-print` | ✗ `kern_exec.c:8017` 上下文不符 |
+| `zzzzzzzz-braveark-watchdog-policy` | ✗ `kern_exec.c:7486` 上下文不符 |
+| `zzzzzzzzzzzzzzz-critexit-reason` | ✗ `kern_exit.c:1840` 上下文不符 |
+
+框架自己的 `zzz-boot-progress.patch` 同样打不上（`bsd_init.c:773`），fuzz 3 也不行。
+
+**处理**：这 5 个移入 `patches/xnu/wip/stale-2026-11-29/`（不被 `*.patch` glob 匹配），
+17 线因此可以编译到 owner-root 断言；**真正的修法是按当前源码重基这 5 个补丁**，
+不要把它们删掉——它们记录着当时的诊断能力（panic 打印、watchdog 策略、退出原因）。
+
 ## ✅ 核对通过、确认自洽的部分
 
 | 检查项 | 结果 |

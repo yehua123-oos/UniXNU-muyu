@@ -6,6 +6,14 @@
 
 ```
 主线      27.0.1 (24A446)
+主线      ✅ **17 线（iPadOS 17.7.11 / 21H461）** —— 2026-11-29 起为默认配置
+         `board.toml` = 17 线；27 线的完整配置保留在 `board.27.toml`，`unixnu.lock` 已按 17 线钉 `d8b8029`
+         理由：17 线是唯一进过 iOS 桌面的线；27 线停在 launchd 拉 job
+
+构建阻塞  17 线补丁层不完整：`patches/xnu/` 里 5 个补丁在 XNU 10063（d8b8029）上打不上，
+         已移入 `patches/xnu/wip/stale-2026-11-29/`（详见 docs/CONSISTENCY-2026-11-29.md §10）。
+         移走后可编到 owner-root 断言处；真正的修法是重基这 5 个补丁。
+
 卡点      ⚠️ 见 docs/CONSISTENCY-2026-11-29.md §1：本节原写「dyld 不提交 slide / 下一步 u83」
          是 2026-11-07 的状态，已被 11-17 的 u98 推进。据 11-19 记录，27 线 dyld
          slide/rebase 在 u98 已打通，真机停在 launchd 拉 job（failed to start!，疑 Data 卷挂载）

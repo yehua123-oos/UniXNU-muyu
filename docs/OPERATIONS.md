@@ -44,6 +44,9 @@ $W/logs/<TAG>-logs/muyu-*/msgbuf.txt         ← 解码后的单轮日志
 
 ## 3. 命令（按线分）
 
+> **2026-11-29 起，默认配置是 17 线（21H461）。** 27 线的配置保留在 `board.27.toml`，
+> 用它时要显式 `cp board.27.toml board.toml` 并换回 27 线的 `unixnu.lock`。
+
 ### 3.1 内核
 
 ```bash
@@ -112,6 +115,8 @@ preflight → flash(base 已对) → boot → 观测(闭环) → 判读(round-re
 
 | # | 缺口 | 影响 |
 | --- | --- | --- |
-| ISSUE-1 | **27 线（24A446）的构建命令未在本仓固化** —— `REPRODUCE.md` 只有 17 线，27 线的 `--os`/defconfig/kernelcache 路径散在 `HANDOFF-2026-11-07.md` §7 | 想复现 27 线的人要自己拼 |
+| ISSUE-1 | **17 线补丁层不完整**：5 个补丁在 XNU 10063 上打不上（4 个上下文过期 + 1 个文件截断），已移入 `patches/xnu/wip/stale-2026-11-29/` | 编到 owner-root 断言处就停；重基这 5 个补丁才能完整复现历史镜像 |
+| ISSUE-1b | **27 线（24A446）的构建需要 OS/SystemOS 两个 dmg**，本仓无此输入（只有 trustcache），要么下载要么外带 | 27 线当前编不了 |
+| ISSUE-1c | `xnu-work` 里 `bsd/sys/make_symbol_aliasing.sh` 找不到 `availability.pl`（stock Xcode SDK 不带），须回退到 `XNU_AVAILABILITY_PL` | 已在本机打过补丁，但 `xnu-work` 重建后会丢 |
 | ISSUE-2 | 27 线是否也用同一个 32 MiB 窗口，没有记录 | 27 线的观测可能要退回拍屏 |
 | ISSUE-3 | `muyu-collect-diag.sh` 需要的 `sheng-diag-export` 启动参数未在 `board.toml` 里固化 | 诊断导出要手工加参数 |
