@@ -214,6 +214,7 @@ order, hard limits) → `FAILURES.md` (symptom → cause, and the hypotheses alr
 | `docs/UKE-CODE-AUDIT.md`, `docs/UKE-FULL-WALKTHROUGH.md` | what the sibling SM7675 port (`UniXNU-uke`) has that this one lacks, and vice versa |
 | `docs/AUTOLOOP.md` | the unattended round: flash, wait for the kernel to restart itself, pull 32 MiB from recovery, decode |
 | `docs/DISPLAY-PORT-2026-11-29.md` | **porting-surface assessment** for lifting the display driver from 533 to 1,230 lines: headers and ABI match, but the 74 lines only this board has are the bring-up knowledge, and the 771 the framework adds are the scanout work |
+| `docs/GPU-STACK-2026-11-29.md` | **what it would take to test the half-float path**: the four-stage dependency chain (mesa → Turnip → Rust bridge → plugin → addon), what already exists here and what does not, the machine-time estimate and the four risks |
 | `docs/SIBLINGS-2026-11-29.md` | what the two sibling repositories have that this one does not: the display driver here is a 533-line fork of a 1,230-line framework file, and the boot arguments sheng runs are absent here |
 | `docs/AUDIT-2026-11-29.md` | **document-by-document check**: which of the 60 markdown files are current, which are historical, and how each one is now labelled |
 | **`docs/OPERATIONS.md`** | **the one authority for paths, commands, order and hard limits**; every "run this" defers to it, and it lists historical aliases so old notes still resolve |
