@@ -45,12 +45,13 @@
 ## 阅读顺序（5 分钟版）
 
 1. 本页
-2. `FAILURES.md` —— 遇到报错先 grep 这里；末尾有「已排除的假设」
-3. `REPRODUCE.md` —— 四个必须自备的输入 + 构建上机命令
-4. `STATUS.md` —— 分线现状与工作项台账
-5. `docs/OBSERVABILITY.md` —— **首要观测手段为什么是自动读日志**、与拍屏的分工
-6. `docs/AUTOLOOP.md` —— 无人值守跑一轮 + 自动收日志（`tools/muyu-autoloop.sh`）
-7. `docs/HANDOFF-2026-11-07.md`（27 线）/ `docs/history/HANDOFF-2026-11-04.md`（17 线）
+2. **`docs/OPERATIONS.md`** —— 路径/命令/顺序/硬约束的唯一权威（照着敲看这份）
+3. `FAILURES.md` —— 遇到报错先 grep 这里；末尾有「已排除的假设」
+4. `REPRODUCE.md` —— 四个必须自备的输入 + 构建上机命令
+5. `STATUS.md` —— 分线现状与工作项台账
+6. `docs/OBSERVABILITY.md` —— 首要观测手段为什么是自动读日志
+7. `docs/AUTOLOOP.md` —— 无人值守跑一轮 + 自动收日志
+8. `docs/HANDOFF-2026-11-07.md`（27 线）/ `docs/history/HANDOFF-2026-11-04.md`（17 线）
 
 ## 硬性禁令（违反会烧设备）
 

@@ -178,6 +178,7 @@ that are not in this repository) → `STATUS.md`.
 | `docs/THERMAL-PORT.md`, `docs/TOUCH-PORT.md` | the peripheral ports that are still live |
 | `docs/UKE-CODE-AUDIT.md`, `docs/UKE-FULL-WALKTHROUGH.md` | what the sibling SM7675 port (`UniXNU-uke`) has that this one lacks, and vice versa |
 | `docs/AUTOLOOP.md` | the unattended round: flash, wait for the kernel to restart itself, pull 32 MiB from recovery, decode |
+| **`docs/OPERATIONS.md`** | **the one authority for paths, commands, order and hard limits**; every "run this" defers to it, and it lists historical aliases so old notes still resolve |
 | `docs/OBSERVABILITY.md` | **which channel is primary**: automatic log reading through the 32 MiB window in userdata, not photographs; what the panel is still for, and how that squares with the 2026-11-08 "panel only" decision |
 | `docs/EVIDENCE-INDEX.md` | where each key reading (`MUYU COLD`, `MUYU BEAT`, `launchd SIGKILL`, `offline scratch Data mount failed`, ...) appears in the docs, 21 kinds over 246 hits |
 | `docs/PROVENANCE.md` | where every recovered file came from, with an evidence grade (device-measured / verbatim original / distilled) and a checksum list: `shasum -a 256 -c docs/PROVENANCE.sha256` |

@@ -1,10 +1,11 @@
 # AGENTS.md — 接手本工作区的强制规则
 
-> **⚠️ 本文件的"当前状态"部分写于 2026-10-28，已经过时。**
-> 现在的状态以 **`STATE.md`** 为准（30 行）。阅读顺序也请以那里为准：
-> `STATE.md` → `FAILURES.md` → `REPRODUCE.md` → `STATUS.md`。
+> **⚠️ 本文件的“当前状态”（§0/§1/§6）写于 2026-10-28，已经过时。**
+> 现状看 **`STATE.md`**；操作看 **`docs/OPERATIONS.md`**（路径/命令的唯一权威）。
+> 阅读顺序：`STATE.md` → `docs/OPERATIONS.md` → `FAILURES.md` → `REPRODUCE.md` → `STATUS.md`。
 >
-> 本文 §2（官方优先）、§5（硬性禁令）仍然完全有效，**违反它们算错误**。
+> 本文 **§2（官方优先）**、**§5（硬性禁令）**、**§4（记录义务）** 仍然完全有效，违反算错误。
+> §1 的“先读什么”已被上面的顺序取代；§6 的“当前下一步”不要执行。
 
 本文件是给**任何接手本工作区的 AI / 协作者**的入口约束。开始工作前必须读完本文，
 并按 §1 的顺序读对应文档。**违反 §2 / §5 的行为视为错误，不是风格问题。**
@@ -19,19 +20,18 @@
 | --- | --- |
 | 工作目录 | `/Users/diannao/pad7pro-xnu`（记作 `$W`） |
 | 设备 serial | `a20248f7`（bootloader 已解锁，`verifiedbootstate=orange`） |
-| 当前状态 | **能进 iOS 系统，电源/音量下两键实测可用**（2026-10-28 晚）|
+| 当前状态 | ⚠️ **不要看这行**：本节写于 2026-10-28，现状以 `STATE.md` 为准 |
 | 保底镜像 | `fw/vendor_boot_lite.img` = `c58ad307…`；git tag `muyu-desktop-works` |
 | 按键基线 | `fw/vendor_boot_btn2.img` = `534125e3…`；git tag `muyu-buttons-work`（lite + data 种子 + 按键驱动）|
 | iPad 根镜像 | `fw/userdata-backup/userdata-root.sparse`（`4c90d7a7…`，8.9 GB）|
 
 ---
 
-## 1. 先读什么（按顺序）
+## 1. 先读什么（已被顶部横幅取代）
 
-1. `NEXT-PROMPT.md` —— 现状 + 下一步（顶部有官方优先规则和一键粘贴的精简版）
-2. `HANDOFF-2026-10-27.md` —— 最新完整交接（§A–§J 是最后一个有效工作日的流水）
-3. `PLAN.md` §0 —— **官方优先原则（完整版）**；其余章节是历史阶段记录
-4. `HANDOFF.md` —— 早期完整细节（§0.2 列了哪些历史结论已作废，别照抄旧结论）
+```(see banner above)
+```
+`PLAN.md` §0 仍要读 —— 那是**官方优先原则**的完整版，本文件 §2 只是摘要。
 
 ---
 
@@ -71,6 +71,10 @@
 
 ## 3. 构建与上机（当前最简路径）
 
+> **路径与命令的唯一权威是 [`docs/OPERATIONS.md`](docs/OPERATIONS.md)。**
+> 本节若与它冲突，以那份为准；历史别名（`fw/data-seed/muyu-data-200g.dbr`、
+> `fw/vendor_boot_lite.img`、`/tmp/muyu-static-system.bundle`）都在那份 §1 有对照。
+
 ```bash
 W=/Users/diannao/pad7pro-xnu; P=/opt/homebrew/bin/python3.12
 export PATH=/opt/homebrew/bin:/opt/homebrew/opt/llvm/bin:/opt/homebrew/opt/lld/bin:$PATH
@@ -84,12 +88,12 @@ cd $W/UniXNU && $P unixnu build kernel -D ../UniXNU-muyu \
 #    load_init_program 立刻 panic("offline scratch Data mount failed: 2")，镜像永远到不了系统。
 #    2026-10-28 的 buttons/diag 镜像全部栽在这里（HANDOFF-2026-10-28 §11）。
 $P unixnu build payload -D ../UniXNU-muyu --kernel out/muyu/kernel/kernel.macho \
-   --unique-chip-id 0000000000000001 --owner-trust-cache /tmp/muyu-static-system.bundle \
-   --data-ramdisk ../fw/data-seed/muyu-data-200g.dbr
+   --unique-chip-id 0000000000000001 --owner-trust-cache $W/fw/trust-21H461/<你的>.bundle \
+   --data-ramdisk $W/fw/data-seed.img
 # --base 用 lite（已验证可用的 vendor_boot），不是 stock：
 #   patch-vendor-boot.py 只从 base 取 header/DTB/fragment 表/bootconfig，
 #   真正的内核参数来自 payload 里的 ADT，所以 boot-arg 改动走 payload 即可。
-$P ../UniXNU-muyu/scripts/patch-vendor-boot.py --base ../fw/vendor_boot_lite.img \
+$P ../UniXNU-muyu/scripts/patch-vendor-boot.py --base $W/fw/vendor_boot_base_96m.img \
    --payload out/muyu/payload/payload.img --output ../fw/vendor_boot_<名字>.img
 
 # 上机：★ 只用这个脚本，不要手敲 fastboot。
@@ -173,5 +177,7 @@ fastboot flash vendor_boot fw/stock/vendor_boot.img   # 换回安卓的 vendor_b
    官方 UFS writer 已移植进内核、但**没有 reader**（stock recovery 的 adbd 无 root，
    TWRP/OrangeFox 是 ramdisk-only 镜像起不来）。**2026-11-08 决定放弃并不再保留代码**：
    USB CDC 与 Linux/pstore 两条取日志路线的源码、脚本、补丁、启动参数全部移除，
-   唯一通道是面板。若要重启，先读 `docs/ABANDONED-CHANNELS.md`（测量值都在里面）。
+   唯一**实时**通道是面板。若要重启，先读 `docs/ABANDONED-CHANNELS.md`（测量值都在里面）。
+   ⚠️ 但这不等于"观测只有拍屏"：userdata 里那条 32 MiB 持久窗口 + recovery `dd` 的**事后**通道
+   没有拆，而且成了 11-13 之后的主力 —— 见 `docs/OBSERVABILITY.md`。
 

@@ -117,6 +117,30 @@ def check_hashes():
     return problems
 
 
+def check_operational_names():
+    """操作性文档必须用 OPERATIONS.md 的规范名；出现历史别名只允许在对照表里。"""
+    ops = ROOT / 'docs/OPERATIONS.md'
+    if not ops.exists():
+        return [('docs/OPERATIONS.md', 'missing')]
+    canonical = ['fw/data-seed.img', 'fw/vendor_boot_base_96m.img']
+    alias = ['fw/data-seed/muyu-data-200g.dbr', 'fw/vendor_boot_lite.img',
+             '/tmp/muyu-static-system.bundle']
+    ops_text = ops.read_text(encoding='utf-8')
+    problems = []
+    for name in canonical:
+        if name not in ops_text:
+            problems.append((('docs/OPERATIONS.md', f'canonical name missing: {name}')))
+    # 别名只应出现在 OPERATIONS 的对照表与历史文档里
+    for f in [ROOT / 'AGENTS.md', ROOT / 'REPRODUCE.md', ROOT / 'STATE.md', ROOT / 'FAILURES.md']:
+        if not f.exists():
+            continue
+        t = f.read_text(encoding='utf-8')
+        for a in alias:
+            if a in t and 'OPERATIONS' not in t:
+                problems.append((str(f.relative_to(ROOT)), f'alias {a} used without deferring to OPERATIONS'))
+    return problems
+
+
 def main():
     fails = 0
     print('== muyu-verify ==')
@@ -144,6 +168,15 @@ def main():
     for f, ln, n, frag, real in hp:
         print(f'    ✗ {f}:{ln}: {n} 文档写 {frag}，实际 {real}')
     fails += len(hp)
+
+    op = check_operational_names()
+    print(f'[5] 操作性文档命名: {"一致" if not op else f"{len(op)} 处不一致"}')
+    for item in op:
+        if len(item) == 2:
+            print(f'    ✗ {item[0]}: {item[1]}')
+        else:
+            print(f'    ✗ {item}')
+    fails += len(op)
 
     print(f'== {"全部通过" if fails == 0 else f"{fails} 项待修"} ==')
     return 0 if fails == 0 else 1

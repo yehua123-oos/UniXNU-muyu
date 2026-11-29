@@ -89,6 +89,17 @@ recovery 里拉 userdata 持久窗口这条**没被杀**，而且成了 11-13 �
 **已处理**：新增 `docs/OBSERVABILITY.md` 明确「首要 = 自动读日志、次要 = 面板」，
 并在 `STATE.md` 与 `FAILURES.md` §4.5 交叉引用。
 
+## ❌ 8. 同一件产物，两份操作性文档用了不同文件名
+
+| 产物 | `REPRODUCE.md` | `AGENTS.md` §3 |
+| --- | --- | --- |
+| Data 种子 | `fw/data-seed.img` | `../fw/data-seed/muyu-data-200g.dbr` |
+| patch 基底 | `fw/vendor_boot_base_96m.img` | `../fw/vendor_boot_lite.img` |
+| trust cache | `fw/trust-24A446/…bundle` | `/tmp/muyu-static-system.bundle` |
+
+照任一份敲都会对不上另一份。**已处理**：新增 `OPERATIONS.md` 作为唯一权威（含别名对照表），
+`AGENTS.md` §3 与 `REPRODUCE.md` 抬头都改为指向它。
+
 ## ✅ 核对通过、确认自洽的部分
 
 | 检查项 | 结果 |
