@@ -56,6 +56,8 @@
 
 ## 已知未记录的一段
 
-2026-11-11 → 11-22 有 **278 轮 GPU 调试**（fix10 → fix307），记录原本只在云端，未进仓库。
-本地恢复件：`~/pad7pro-xnu/gpu/`（`GPU-HANDOFF-reconstructed.md` + `GPU-DEBUG-INDEX.md`）。
-**在拿到原文（993 KB）之前，GPU 部分以云端为准。**
+2026-11-11 → 11-22 有 **278 轮 GPU 调试**（fix10 → fix307），原文只在云端，未进仓库。
+现在仓库里有 **后期 73 段原文**：`docs/history/HANDOFF-17-GPU-AND-AUTOLOOP-recovered.md`
+（§2.13 → §2.110，fix221 → fix307，14.6 万字符，从工具调用 trace 重建）。
+前段（§1、§2.1–2.12）与 §3 闭环、§4、§5 仍只在云端：
+<https://www.workbuddy.cn/space/d/HPwNKLiMZSchMce2dWSEiy>
