@@ -57,7 +57,11 @@
 ## 已知未记录的一段
 
 2026-11-11 → 11-22 有 **278 轮 GPU 调试**（fix10 → fix307），原文只在云端，未进仓库。
-现在仓库里有 **后期 73 段原文**：`docs/history/HANDOFF-17-GPU-AND-AUTOLOOP-recovered.md`
-（§2.13 → §2.110，fix221 → fix307，14.6 万字符，从工具调用 trace 重建）。
+现在仓库里有两份重建稿，合起来覆盖原文的大部分：
+
+- `docs/history/HANDOFF-17-GPU-AND-AUTOLOOP-recovered.md` —— **后期 73 段原文**
+  （§2.13 → §2.110，fix221 → fix307，14.6 万字符，来自 `cat >>` heredoc）；
+- `docs/history/HANDOFF-17-lines-recovered.md` —— **按行号拼回**，覆盖 1,795/3,254 行，
+  含 §3 闭环与 §2.9–2.102，缺口 437 处已标注。
 前段（§1、§2.1–2.12）与 §3 闭环、§4、§5 仍只在云端：
 <https://www.workbuddy.cn/space/d/HPwNKLiMZSchMce2dWSEiy>

@@ -16,6 +16,7 @@
 | `HANDOFF-2026-11-04.md` | **`vendor_boot_nofs1.img` 进 iOS 桌面** + 确定性判据（连续 5 轮 ≥4 轮） |
 | `SYNTHESIS-2026-11-29.md` | 对全部幸存文档的世代表、时间线、事实清单、已排除项 |
 | `COMPARISON-2026-11-29.md` | 恢复件与仓库现有文件的逐项对比 |
+| `HANDOFF-17-lines-recovered.md` | 同一份文档的**行号重建稿**：从 `Read`/`grep` 输出按行号拼回，覆盖 **1,795 / 3,254 行**，缺口处标 `<!-- 缺 N 行 -->`（共 437 处）；含 §3「无人值守闭环」与 §1/§2.9–2.102 的大段 |
 | `HANDOFF-17-GPU-AND-AUTOLOOP-recovered.md` | **17 线 GPU 后期 73 段原文**（§2.13 → §2.110，fix221 → fix307，14.6 万字符），从 `~/.workbuddy/traces/` 的 `cat >>` heredoc 重建；前段与 §3/§4/§5 只在云端原文 |
 
 ## 注意
