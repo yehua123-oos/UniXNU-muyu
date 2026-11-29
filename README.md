@@ -58,6 +58,12 @@ page-size fix); evidence in `docs/HANDOFF-2026-11-07.md` §12.
 
 ## GPU and display
 
+> **Before any GPU or display work, read [`UniXNU/LLM-Docs`](https://github.com/UniXNU/LLM-Docs).** The
+> official GPU page says so, and it is where the current boot-argument reference
+> (`m2v/GPU_BOOT_ARGS_REFERENCE.md`), the optimisation roadmap and the archived native-Metal plan
+> live. In that plan's own words, "当前主线交付仍采用 m2v + Turnip 架构": the native `Metal → Adreno
+> 740` architecture is a long-term, archived direction, not the delivered path.
+
 **Two campaigns, and the second one changed the answer.** Both are kept, because the first one's
 register work is what made the second possible.
 

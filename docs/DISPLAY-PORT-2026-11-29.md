@@ -238,3 +238,32 @@ $ nm build/native-legacy-display/NativeLegacyDisplay.o | grep -i half
 
 这四件是**同一个后续**，不该分开做：只做 1–3 而不做 4，观测到的会是"GPU 渲染了但帧没上屏"，
 又会回到 11-19 那次结论。
+
+
+---
+
+## 附六：停帧的候选根因已经在上游被修过（2026-11-29，读 `UniXNU/LLM-Docs`）
+
+sheng 上有一个**与本板症状同形**的已修 bug，记录在
+`LLM-Docs/m2v/GPU_ARCHITECTURE_AND_ROADMAP.md` §2（C2 `CAMetalLayer` / `CAImageQueue` 三帧卡死）：
+
+| 环节 | 机制 |
+| --- | --- |
+| 1 | `IOMobileFramebufferLegacy+0x108`（`kLegacySwapInfoTime`）只由 `note_vbl_ISR()` 写入 |
+| 2 | 我们的 `collectCompletionReports()` 直接复制 `this+0x108` → 上报的 `presented_host_time` 恒为 0 |
+| 3 | `CAImageQueue::did_display()` 拿到 0，槽位不从 `0x11111111` 迁到 `0x33333333` |
+| 4 | `CAMetalLayer` 的队列容量 6 / 保留 3 → **3 帧后无空槽**，客户端进入单 drawable 丢帧循环 |
+
+对照本仓 `GPU17-FINDINGS`：第 1 条「帧停在 1–3 之后不再 offer」、第 2 条「GMEM 改对后仍有 3 帧」，
+以及 `SWAPT` 的 `offered > delivered` —— **形状一致**。
+
+上游修法（框架的 `GopFramebuffer`）：
+
+- 新增 `pendingSwapTime`，只在**真实完成点**写 `mach_absolute_time()` 到 `SwapInfo::words[0]`；
+- 开关 `legacy-swap-time=0` 可关闭；
+- 50 ms 超时与 `early=1`（GPU 拷贝提前退休）路径仍传 0，避免伪造时间戳；
+- 不再改写 `this+0x108`，与 VBL ISR 的 `+0x110` 保持一致；
+- Metal 侧另有 `m2v-surface-use-cmdbuf=0` 可把 IOSurface 计数回退到纹理生命周期以隔离该问题。
+
+**所以「移植 1,230 行」不只是补功能，很可能就是停帧的解法。** 本仓 533 行分叉里没有
+`pendingSwapTime`，也没有 `legacy-swap-time`。
