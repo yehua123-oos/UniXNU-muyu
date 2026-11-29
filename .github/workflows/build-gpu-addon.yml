@@ -138,6 +138,11 @@ jobs:
 
       - name: Apply the mesa patches and build Turnip
         working-directory: UniXNU
+        env:
+          # The plugin's macho-self-bind-weak-imports.py requires LC_DYLD_CHAINED_FIXUPS on
+          # Turnip's dylib, and the runner's ld only emits them when asked ("no chained
+          # fixups" was the tenth run's failure). Meson reads LDFLAGS at setup time.
+          LDFLAGS: -Wl,-fixup_chains
         run: |
           # git -C dir apply FILE resolves FILE relative to dir, so the patch path has to be
           # absolute; a relative one is looked for inside .cache/mesa-work.
