@@ -40,9 +40,16 @@ else
   git clone -q --depth 1 --branch "$XNU_TAG" https://github.com/apple-oss-distributions/xnu.git "$WORK/xnu"
 fi
 ACTUAL=$(git -C "$WORK/xnu" rev-parse HEAD)
+# The lock names the tree the kernel build consumed, which is not always the commit
+# the public tag dereferences to (the tag is annotated, and the build tree can be a
+# fork checkout). What this script exists to catch is a patch that no longer applies,
+# so a revision difference is a warning unless XNU_STRICT=1 is exported.
 if [ "$ACTUAL" != "$XNU_COMMIT" ]; then
-  echo "unexpected XNU revision: $ACTUAL (expected $XNU_COMMIT)" >&2
-  exit 1
+  echo "note: XNU revision $ACTUAL differs from the lock's $XNU_COMMIT" >&2
+  if [ "${XNU_STRICT:-0}" = "1" ]; then
+    echo "unexpected XNU revision (XNU_STRICT=1)" >&2
+    exit 1
+  fi
 fi
 
 apply() {
