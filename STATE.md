@@ -1,0 +1,60 @@
+# STATE.md — 30 行看懂现在在哪
+
+**给 AI 和新人用：先读这一页，再决定读什么。最后更新 2026-11-29。**
+
+## 当前
+
+```
+主线      27.0.1 (24A446)
+卡点      dyld 不提交 slide → 缓存页 threaded pointer 未 rebase → launchd SIGSEGV
+         （esr=0x92000004 / namespace 2 subcode 0xb）
+下一步    u83：在 map_with_linking_np() 与 shared_region_map_and_slide_2_np()
+         两个入口各加计数器，判定 pid 1 走的是哪条（docs/HANDOFF-2026-11-07.md §4）
+保底线    17.7.11 (21H461) 已达 iOS 桌面；确定性判据：连续 5 轮 ≥4 轮进桌面
+设备      parked：2026-11-08 刷回原厂 boot/vendor_boot/recovery，之后未再刷
+         userdata 里仍是 iPadOS 根 → 原厂安卓挂不上数据分区
+```
+
+## 可信产物（哈希）
+
+| 用途 | 文件 | sha256 前缀 |
+| --- | --- | --- |
+| 17 线·进桌面 | `vendor_boot_nofs1.img` | `c7635cdb` |
+| 17 线·按键 + 数据种子 | `vendor_boot_btn2.img` | `534125e3` |
+| 17 线·保底 | `vendor_boot_lite.img` | `c58ad307` |
+| iPadOS 根（唯一副本） | `userdata-root.sparse` | `4c90d7a7` |
+
+27 线：`vendor_boot_27-u38.img` = `21578bcf`（内核 `8b9ce774`）。u39+ 未上机。
+
+## 三条判据（别混）
+
+| 现象 | 含义 |
+| --- | --- |
+| `MUYU DATA HB` 里 `n` 从 2 涨到 ~200 | 正常（t≈324 时 `procs=206`） |
+| `n` 一直停在 2 | launchd 从未 exec → 查 trust cache / 种子 / 种子 UUID |
+| `MUYU COLD X7` 是 `S0 … H1` | GMU 冷启动成功；`S3 … H0` = HFI 没握上 |
+
+## 阅读顺序（5 分钟版）
+
+1. 本页
+2. `FAILURES.md` —— 遇到报错先 grep 这里；末尾有「已排除的假设」
+3. `REPRODUCE.md` —— 四个必须自备的输入 + 构建上机命令
+4. `STATUS.md` —— 分线现状与工作项台账
+5. `docs/HANDOFF-2026-11-07.md`（27 线）/ `docs/history/HANDOFF-2026-11-04.md`（17 线）
+
+## 硬性禁令（违反会烧设备）
+
+1. 上机只用 `tools/muyu-flash-mode.sh`，**不手敲 `fastboot flash boot/recovery` 或 `fastboot reboot`**
+2. **不要锁回 bootloader**（`fastboot flashing lock`）
+3. **不要动 `userdata`**（iPadOS 根是唯一副本）
+4. `fastboot getvar` 千万不要接 `| head` / `| grep -m1`（SIGPIPE 会卡死设备端 fastboot）
+5. 不要 `fastboot oem help`（会挂住 ABL）
+6. vendor_boot **不要做小于 48 MiB**（可用镜像 ≈61.8 MiB）
+7. 不要在设备 UI 里点「抹掉/还原」
+8. 充电用墙充（电脑 USB 500 mA 会陷入「充电图标↔尝试启动」死循环）
+
+## 已知未记录的一段
+
+2026-11-11 → 11-22 有 **278 轮 GPU 调试**（fix10 → fix307），记录原本只在云端，未进仓库。
+本地恢复件：`~/pad7pro-xnu/gpu/`（`GPU-HANDOFF-reconstructed.md` + `GPU-DEBUG-INDEX.md`）。
+**在拿到原文（993 KB）之前，GPU 部分以云端为准。**

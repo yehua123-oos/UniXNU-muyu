@@ -4,7 +4,11 @@
 **Lines in flight:** iPadOS 27.0.1 (24A446) — main line · iPadOS 17.7.11 (21H461) — fallback that still reaches the desktop
 **Ledger:** `porting.toml` — 13 areas, every status backed by a citation
 
-This file is the hand-off. Read it first, then:
+**New here? Read `STATE.md` first (30 lines), then `FAILURES.md` before touching anything,
+and `REPRODUCE.md` before building.** This file is the per-line status; those three are the
+entry points that keep a fresh reader (human or AI) from starting at the wrong place.
+
+The hand-off documents are:
 
 | Document | Why |
 | --- | --- |
@@ -33,6 +37,25 @@ slot a (see *Build and flash*).
 
 The 17 line exists because it is a place to stand: it boots a working userland on the same
 kernel and the same panel, so anything that breaks the 27 line can be bisected against it.
+
+## An unrecorded stretch: 2026-11-11 → 11-22 (GPU)
+
+Between this file's last update (2026-11-08) and today, roughly **278 GPU rounds (fix10 → fix307)**
+ran on the 17 line. **They were never committed here** — the notes lived in a separate assistant's
+cloud workspace, and the local tree was deleted on 2026-11-28 before they could be copied in.
+
+What is known from the recovered index (`docs/history/SYNTHESIS-2026-11-29.md` §2, and the local
+reconstruction `~/pad7pro-xnu/gpu/GPU-DEBUG-INDEX.md`):
+
+| Round | Finding |
+| --- | --- |
+| fix15 | SpringBoard hit `45086 wakes / 37 s` because that build had **no Metal device** — it was software-rasterising |
+| fix102–157 | The pixel-tracking campaign: RB MRT0 / UCHE / canary / SMMU StreamID. **fix157 (§69.125) declared the GPU link closed** |
+| fix239 | The 14th submit never retired, and **hangCheck was blind to it** |
+| fix266 | Disabling all 21 lite jobs still did not reach the desktop; the stop moved **from the XPC ring to the GPU render stack** |
+
+**Until the original 993 KB `GPU-HANDOFF.md` is downloaded and committed, treat this table as a
+pointer, not as the record.** Do not re-derive GPU conclusions from it.
 
 ## 27 line: what works
 
