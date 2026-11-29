@@ -34,6 +34,13 @@
 | `n` 一直停在 2 | launchd 从未 exec → 查 trust cache / 种子 / 种子 UUID |
 | `MUYU COLD X7` 是 `S0 … H1` | GMU 冷启动成功；`S3 … H0` = HFI 没握上 |
 
+## 先看兄弟仓库（2026-11-29 核对）
+
+`sheng`（SM8550/A740）与 `uke` 的官方仓库里有本仓缺的东西，其中两条是结构性的：
+**显示驱动本仓 533 行 vs 框架 1,230 行**（缺 `dpu-scanout` / `fb-half` / `vsync-fixed`），
+以及 **`fb-bgra=1` / `timebase-hz=24000000` 这些 sheng 在用的参数本仓一个都没有**。
+清单与"能借/不能抄"的边界见 `docs/SIBLINGS-2026-11-29.md`。
+
 ## 首要观测手段
 
 **自动读日志**（`tools/muyu-autoloop.sh`：刷 → 等自复位 → recovery `dd` 32 MiB → 解码 →
