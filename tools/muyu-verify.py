@@ -141,6 +141,25 @@ def check_operational_names():
     return problems
 
 
+def check_provenance():
+    """PROVENANCE.sha256 必须与工作区一致；改了文档就重算，否则 CI 会红。"""
+    f = ROOT / 'docs/PROVENANCE.sha256'
+    if not f.exists():
+        return [('docs/PROVENANCE.sha256', 'missing')]
+    bad = []
+    for line in f.read_text(encoding='utf-8').splitlines():
+        if not line.strip():
+            continue
+        digest, _, path = line.partition('  ')
+        fp = ROOT / path
+        if not fp.exists():
+            bad.append((path, 'listed but missing'))
+            continue
+        if hashlib.sha256(fp.read_bytes()).hexdigest() != digest:
+            bad.append((path, 'hash stale (regenerate: mkprov)'))
+    return bad
+
+
 def main():
     fails = 0
     print('== muyu-verify ==')
@@ -177,6 +196,12 @@ def main():
         else:
             print(f'    ✗ {item}')
     fails += len(op)
+
+    pv = check_provenance()
+    print(f'[6] PROVENANCE 与工作区: {"一致" if not pv else f"{len(pv)} 处过期"}')
+    for item in pv:
+        print(f'    ✗ {item[0]}: {item[1]}')
+    fails += len(pv)
 
     print(f'== {"全部通过" if fails == 0 else f"{fails} 项待修"} ==')
     return 0 if fails == 0 else 1
