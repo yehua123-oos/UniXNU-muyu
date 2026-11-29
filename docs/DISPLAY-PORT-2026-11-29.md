@@ -170,3 +170,39 @@ $P unixnu build kernel -D ../UniXNU-muyu
 **结论**：要验证 `feat/fb-half`，需要一台**能完整编出内核**的环境（有 OS/SystemOS 的 `.dmg`，或修好
 17 线那套 `kern_exec.c` 补丁）。这台工作区两条都给不了 —— 这不是嫁接引入的问题，
 `main` 分支同样编不过。验证命令与判据见附二。
+
+
+---
+
+## 附四：**编译已通过**（2026-11-29 17:24）
+
+半浮点嫁接在真实的内核组件构建里编过了，带 `-Werror`：
+
+```text
+build/native-legacy-display/NativeLegacyDisplay.o        327,192 B  17:24
+build/native-legacy-display/NativeLegacyDisplay.late.o   327,064 B  17:24
+```
+
+对象里的符号证明它来自嫁接版（这两个静态符号只存在于嫁接代码里）：
+
+```text
+$ nm build/native-legacy-display/NativeLegacyDisplay.o | grep -i half
+0000000000002788 t __ZL15convertHalfRowsPVvyyPKvyyjj
+0000046118 b __ZZL9halfTablevE5table
+```
+
+### 编出这一步的四个关键（都写进 OPERATIONS 的 ISSUE 了）
+
+1. **`bootstrap_defconfig` 破环**：先编出无 archive 的 `kernel.macho`，
+   复制成 `build/native-prelink/` 与 `build/xnu-prelink/` 下的
+   `native-owner-mobile-graphics-candidate.{macho,json}` —— 这是 CI 的官方顺序，
+   之前把"prelink 候选"误判成死循环（ISSUE-1g 已更正）。
+2. **`python3` 必须是 3.11+**：本机 `/usr/bin/python3` 是 3.9，归档脚本在 3.9 下静默失败（ISSUE-1i）。
+3. **图形审计要一个被裁剪的检查点载体**（ISSUE-1j）。
+4. **`availability.pl` 回退**已进框架的 `prepare-xnu-source.py`。
+
+### 仍然失败的（与显示无关）
+
+`kits/muyu/MuyuGpuPowerProbe.cpp` 引用了框架 `AdrenoHfiStartupConfig` 里不存在的字段
+（`perf_table_v2` / `gmu_dcvs_*`）——`kits/muyu` 与当前 `kits/AdrenoFirmware` 版本不匹配（ISSUE-1k）。
+它在显示对象之后才编译，**不影响本结论**。
