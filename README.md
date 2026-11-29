@@ -157,8 +157,15 @@ stock ROM for recovery. The iPadOS root image is **not** part of this repository
 
 ## Documentation
 
+**If you are new here, read in this order:** `STATE.md` (30 lines) → `FAILURES.md`
+(symptom → cause, and the hypotheses already excluded) → `REPRODUCE.md` (the four inputs
+that are not in this repository) → `STATUS.md`.
+
 | Document | What it covers |
 | --- | --- |
+| `STATE.md` | 30 lines: current line, blocker, next action, trusted hashes, the three readings that decide where a boot stopped, eight hard limits |
+| `FAILURES.md` | every known symptom → cause → citation, plus the list of hypotheses already excluded |
+| `REPRODUCE.md` | the Data seed, the owner trust cache, the vendor_boot base and the iPadOS root: how each is produced and the hash to check |
 | `STATUS.md` | the hand-off: current device state, current blocker, next steps in order |
 | `porting.toml` | 13 areas with status, findings, limits, next action and evidence |
 | `docs/HANDOFF-2026-11-08.md` | the last session, reconstructed from artefacts when the narrative was missing |
@@ -170,6 +177,19 @@ stock ROM for recovery. The iPadOS root image is **not** part of this repository
 | `docs/GPU-CLIFFS-MMIO.md` | the cliffs register map — this SoC is **not** register-compatible with SM8550/SM8650 |
 | `docs/THERMAL-PORT.md`, `docs/TOUCH-PORT.md` | the peripheral ports that are still live |
 | `docs/UKE-CODE-AUDIT.md`, `docs/UKE-FULL-WALKTHROUGH.md` | what the sibling SM7675 port (`UniXNU-uke`) has that this one lacks, and vice versa |
+| `docs/AUTOLOOP.md` | the unattended round: flash, wait for the kernel to restart itself, pull 32 MiB from recovery, decode |
+| `docs/history/` | the hand-offs the repository did not keep: 2026-10-25 → 11-04, plus three reconstructions of the 17-line GPU record |
+
+## Tools
+
+`tools/` holds what makes a round cheap. `muyu-flash-mode.sh` is the only supported way to
+flash this board; `muyu-preflight.sh` checks the four inputs before a flash;
+`muyu-autoloop.sh` runs one round unattended and pulls the log;
+`muyu-collect.sh` does the same for a device that hung; `muyu-round-report.py` turns one
+round's msgbuf into a timeline; `muyu-boot-census.sh` measures boot determinism.
+
+The loop scripts are **the originals**, recovered word for word from the tool-call traces of
+the sessions that wrote them; `tools/original/` keeps a second copy.
 
 ## Hardware data
 
