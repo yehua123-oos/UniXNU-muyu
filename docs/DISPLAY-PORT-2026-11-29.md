@@ -1,0 +1,97 @@
+# DISPLAY-PORT —— 把显示驱动从 533 行升到框架的 1,230 行：移植面评估
+
+**结论先说**：可以移植，但**不是"整文件替换"**。头文件与 ABI 完全一致（兼容），
+但 muyu 那份 533 行里藏着 **74 行这块板的 bring-up 知识**，框架版没有等价物；
+框架多出的 **771 行**里包含 `dpu-scanout` / `fb-half` / `vsync-fixed` / fence / factory 配置。
+
+实测数据（2026-11-29）：
+
+```
+diff -u  muyu/NativeLegacyDisplay.cpp  框架/NativeLegacyDisplay.cpp
+  19 hunks   +771 行  -74 行
+  muyu 532 行  →  框架 1,230 行
+```
+
+---
+
+## 1. 兼容性：无接口迁移成本
+
+| 检查 | 结果 |
+| --- | --- |
+| `NativeLegacyRequest.h` | **逐字节相同** |
+| `OriginalMobileFramebufferABI.h` | **逐字节相同** |
+| `NativeHalfCodes.h` / `NativeGOPWire.h` / `NativeGOPPresenter.cpp` | 两边都有 |
+| 框架多一个文件 | `NativeGpuTrace.h`（`#define NATIVE_GPU_TRACE_OPTIONAL` + include，可选） |
+
+⇒ 结构体布局、vtable 槽号、请求偏移都一致，**不需要改别的文件**。
+
+## 2. muyu 独有（74 行）—— 这块板的 bring-up 知识，不能丢
+
+| 内容 | 作用 | 框架里的对应物 |
+| --- | --- | --- |
+| `native_legacy_gpu_offer()`（`sheng-fb-gpu=1`） | 把帧交给特权 GPU client 而不是 CPU 拷贝，swap 在拷贝完成时 retire | **没有**（框架改为 `dpu-scanout` 直扫） |
+| `sheng-early-retire` | GPU client 正在拷贝的那一帧提前 retire | **没有** |
+| `sheng-vsync=<Hz>` + vtable **槽 354** 的 `StateRequest{skipRequested,requested,skipPowered,powered}` | 通过原厂状态设置器点亮面板（"GOP 已经点亮了面板"这个事实靠它告诉原厂代码） | 框架改成 `startVsync()` + `vsync-fixed`，**槽号与请求结构都变过** |
+| `scanBudget=32`、`removeValidated()` 的空位回收 | 校验过的 swap 表管理 | 框架重写为 `validatedCount` / `sinceValidated` |
+
+**这 74 行是"为什么这块板今天能出画面"的部分。** 直接覆盖会丢。
+
+## 3. 框架多出（771 行）—— 按 hunk 归类
+
+| hunk | 增量 | 内容 |
+| --- | --- | --- |
+| 1 | +13 | `NativeGpuTrace.h`（可选 trace） |
+| 2 | +123/−4 | 外部探针接口扩充（`native_legacy_*_observed` 系列） |
+| 3 | +220/−6 | 校验表、surface 分类、`nativeHalf`、`halfOfferFormat`、`countFormat`、`containerID`… |
+| 5 | +25/−8 | `startVsync(); startDirect();` —— **direct scanout 的启动点** |
+| 12 | +55/−15 | 半浮点面（`convertHalfRows`、`nativeScanoutFormat`） |
+| 16 | +83 | `cancelSwapsAfterTimeout()`、`fenceTick()`、`fenceFired()` 等 fence 机制 |
+| 17/18 | +21 | `validateSwap` 的 shape 判定扩充 |
+| 19 | +210/−15 | 槽 316 之后的 family 调用、factory 配置、display attributes、publish 系列、`NativeGpuTrace` 快照 |
+| 其余 | 少量 | 单行修正 |
+
+## 4. 推荐做法（分支上做，带回退）
+
+**以框架版为基座，把 muyu 的 74 行作为"板级补丁"重新贴回**，而不是把 771 行往 muyu 版里塞。
+理由：框架版的方法边界更清晰（77 个方法 vs 32 个），且 `dpu-scanout` / `fb-half` 与 `startDirect`
+是成套的，拆开容易漏。
+
+顺序：
+
+1. 新分支 `feat/display-1230`，**保留现文件**为 `NativeLegacyDisplay.cpp.533.bak`（或放 `docs/` 旁存）；
+2. 用框架文件替换；
+3. 把 §2 的 74 行按新结构重新实现（`sheng-fb-gpu` / `sheng-early-retire` / 槽 354 状态设置 / GOP 已点亮）；
+4. `board.toml` 参数对齐：本仓现在传 `sheng-vsync=60`，框架侧对应 `vsync` + `vsync-fixed`；
+   **不要同时传两套**，否则两条 vsync 通路会打架；
+5. 先只编译（不刷机）确认链接与审计通过；
+6. 上机一轮，用 `muyu-autoloop.sh` 取日志，重点看 `MUYU FBW` / `SWAPT` / `MUYU OFFER` 三组计数；
+7. 不行就 `git checkout` 回 533 行版，**保底镜像不动**。
+
+## 5. 已知风险
+
+| 风险 | 说明 | 缓解 |
+| --- | --- | --- |
+| vsync 双通路 | `sheng-vsync`（本仓）与 `vsync`/`vsync-fixed`（框架）语义重叠 | 只留一套，先试框架那套 |
+| 槽 354 | muyu 用硬编码 vtable 槽 354 点面板；框架可能换了槽或改了 `StateRequest` | 以框架为准，必要时重新推导槽号（`OriginalMobileFramebufferABI.h` 里有对照） |
+| GPU hand-off | `sheng-fb-gpu=1` 这条路框架没有；若板子依赖它出画面，替换后可能黑屏 | 保留该路，作为 `dpu-scanout` 失败时的回退 |
+| GMEM | sheng 的 A740 用 3 MiB 窗口，本仓 A735 实测 **1.5 MiB** | 不要连带抄 GMEM 数值（见 `SIBLINGS-2026-11-29.md` §七） |
+
+## 6. 这件事能解决什么、不能解决什么
+
+**能**：把"合成端停帧"的观测面拉齐到框架水平——direct scanout、半浮点、fence、factory 配置，
+这些正是 `GPU17-FINDINGS` 第 1 / 5 条指向的位置。
+
+**不能**：`fb-bgra`（要 AdrenoMetal，本仓不构建）、`timebase-hz`（macOS profile 的 XNU 补丁）
+都不是这次移植的产物，见 `SIBLINGS-2026-11-29.md` §八。
+
+---
+
+## 附：可复现的命令
+
+```bash
+cd ~/Documents/deepseek-harness/default-workspace/unixnu-src
+diff -u UniXNU-muyu/drivers/GopFramebuffer/NativeLegacyDisplay.cpp \
+        UniXNU/drivers/GopFramebuffer/NativeLegacyDisplay.cpp | head -40
+wc -l UniXNU-muyu/drivers/GopFramebuffer/NativeLegacyDisplay.cpp \
+      UniXNU/drivers/GopFramebuffer/NativeLegacyDisplay.cpp
+```
