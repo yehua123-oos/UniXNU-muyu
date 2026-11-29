@@ -7,14 +7,25 @@
 >
 > ⚠️ **本文命令是 17 线（21H461）的。** 27 线（24A446）要用 24A446 的 kernelcache 与 trust cache、
 > 另一套 defconfig —— 见 `docs/CONSISTENCY-2026-11-29.md` §5，该对照尚未补齐。
-下面四项**不在仓库里**（体积或体积+版权原因），缺任何一项都编不出能启动的镜像。
+
+**2026-11-29 实测更正：** 从零到 `vendor_boot` 只需要 **IPSW**（21H461）。Data 种子由
+`--init-data` 从 IPSW 现生成，`vendor_boot` 基底用一份**以前构建过的**镜像即可
+（`fw/vendor_boot_17-frag.img`），owner trust cache 与 `userdata-root.sparse` 只在**重刷
+userdata** 时才需要 —— 它们是"恢复设备"的输入，不是"构建镜像"的输入。本文初版把两者混为一谈。
 
 ---
 
-## 0. 先自检（30 秒）
+## 0. 先看你的目标是哪一个
+
+| 你想做的事 | 需要什么 | 去哪 |
+| --- | --- | --- |
+| **构建一个新镜像** | IPSW（21H461）+ Xcode + `bootstrap_defconfig` 那一轮 | §5 |
+| 把设备恢复成能启动 | 上面 + Data 种子 + owner trust cache + `userdata-root.sparse` | §2–§4 |
+
+自检脚本覆盖的是**第二行**的四项（它检查"这台设备现在能不能吃下这个镜像"）：
 
 ```bash
-tools/muyu-preflight.sh          # 见 §5；四项全过再往下
+tools/muyu-preflight.sh
 ```
 
 四项清单：
@@ -28,14 +39,14 @@ tools/muyu-preflight.sh          # 见 §5；四项全过再往下
 
 ---
 
-## 1. 四个必须自备的输入
+## 1. 四个「不在仓库里」的输入（按需）
 
-| 输入 | 从哪来 | 放进仓库哪 |
-| --- | --- | --- |
-| **Data 种子**（`*.dbr` 或 `data-seed.img`） | §2 | `fw/data-seed.img`（不进仓库） |
-| **owner trust cache**（裸 bundle） | §3 | `fw/trust-<ver>/*.bundle`（不进仓库） |
-| **vendor_boot 基底**（≈96 MiB，从本机原厂镜像取） | §4 | `fw/vendor_boot_base_96m.img` |
-| **iPadOS 根镜像**（`userdata-root.sparse`，约 8.9 GB） | 只能从设备拉，或按 `scripts/rebuild-userdata-image.py` 重建 | `fw/userdata-backup/` |
+| 输入 | 构建镜像要不要 | 从哪来 | 放进仓库哪 |
+| --- | --- | --- | --- |
+| **Data 种子**（`*.dbr` / `data-seed.img`） | 不要（`--init-data` 现生成）；要复用旧种子时才要 | §2 | `fw/data-seed.img`（不进仓库） |
+| **owner trust cache**（裸 bundle） | 不要（`--init-data` 路径）；用 `--data-ramdisk` 同一条老路时才要 | §3 | `fw/trust-<ver>/*.bundle` |
+| **vendor_boot 基底** | 要，但**不必是 96 MiB 的原厂件** | §4，或直接用 `fw/vendor_boot_17-frag.img` | `fw/` 下任意位置 |
+| **iPadOS 根镜像**（`userdata-root.sparse`，≈8.9 GB） | **不要**（那是重刷 userdata 用的） | 只能从设备拉，或 `scripts/rebuild-userdata-image.py` | `fw/userdata-backup/` |
 
 > ⚠️ **根镜像是唯一副本**。它一旦被原厂安卓格式化覆盖，iPadOS 就再也起不来
 > （报 `Failed to mount root device @IOKitBSDInit.cpp:94`）。
@@ -95,34 +106,51 @@ ls fw/vendor_boot_base_96m.img
 
 ---
 
-## 5. 构建与上机
+## 5. 构建与上机（2026-11-29 实测）
+
+**第一次构建必须先跑 `bootstrap_defconfig`。** 归档列表里有一项要
+`build/native-prelink/native-owner-mobile-graphics-candidate.macho`，而那是 prelink 阶段的产物，
+prelink 又要一个已经链接好的内核 —— 从空 `out/` 起步时这个环只能由 bootstrap 打破：
+它不带 archive，自己链接一次，那个内核就是候选。
 
 ```bash
-W=~/pad7pro-xnu; P=/opt/homebrew/bin/python3.12
-export PATH=/opt/homebrew/bin:/opt/homebrew/opt/llvm/bin:/opt/homebrew/opt/lld/bin:$PATH
+cd UniXNU && export PATH=/opt/homebrew/bin:$PATH   # python3 必须是 3.11+（macOS 自带 3.9 会让审计静默失败）
 
-# 内核（改 package/ drivers/ patches/ 才需要，5–12 分钟）
-cd $W/UniXNU && $P unixnu build kernel -D ../UniXNU-muyu \
-   --kernelcache out/ipsw/21H461/kernelcache.decompressed
+# 1) bootstrap：无 archive，编出可直接当候选的内核
+python3 unixnu defconfig bootstrap_defconfig -D ../UniXNU-muyu
+python3 unixnu build kernel -D ../UniXNU-muyu --kernelcache out/ipsw/21H461/kernelcache.decompressed
+for name in native-owner-mobile-graphics-candidate native-owner-ufs-cpu-desktop-v9-hid-init-candidate; do
+  mkdir -p out/muyu/tree/build/native-prelink out/muyu/tree/build/xnu-prelink
+  cp out/muyu/kernel/kernel.macho out/muyu/tree/build/native-prelink/$name.macho
+  cp out/muyu/kernel/kernel.json  out/muyu/tree/build/native-prelink/$name.json
+  cp out/muyu/kernel/kernel.macho out/muyu/tree/build/xnu-prelink/$name.macho
+  cp out/muyu/kernel/kernel.json  out/muyu/tree/build/xnu-prelink/$name.json
+done
 
-# payload + vendor_boot（1 分钟）—— ★ 两个参数都不能省
-$P unixnu build payload -D ../UniXNU-muyu --kernel out/muyu/kernel/kernel.macho \
-   --unique-chip-id 0000000000000001 \
-   --owner-trust-cache /tmp/muyu-static-system.bundle \
-   --data-ramdisk ../fw/data-seed.img
+# 2) 真正的内核（约 1 分钟；改 drivers/ package/ patches/ 才需要重跑）
+python3 unixnu defconfig muyu-userland_defconfig -D ../UniXNU-muyu
+python3 unixnu build kernel -D ../UniXNU-muyu --kernelcache out/ipsw/21H461/kernelcache.decompressed
 
-$P ../UniXNU-muyu/scripts/patch-vendor-boot.py \
-   --base ../fw/vendor_boot_base_96m.img \
+# 3) payload：种子从 IPSW 现生成，pmgr=2 是 UFS 根的硬要求
+python3 unixnu build payload -D ../UniXNU-muyu --kernel out/muyu/kernel/kernel.macho \
+   --init-data --ipsw ../fw/iPad_Pro_HFR_17.7.11_21H461_Restore.ipsw \
+   --unique-chip-id 0000000000000001 --kernel-arg pmgr=2
+
+# 4) boot 镜像，然后把 payload 打进 vendor_boot
+python3 unixnu bootimg -D ../UniXNU-muyu --uefi ../uefi-muyu --dtb ../fw/stock/dtb_3.dtb
+python3 ../UniXNU-muyu/scripts/patch-vendor-boot.py \
+   --base ../fw/vendor_boot_17-frag.img \
    --payload out/muyu/payload/payload.img \
    --output ../fw/vendor_boot_<名字>.img
 
-# 上机：只用这个脚本，不要手敲 fastboot
-tools/muyu-flash-mode.sh status
-tools/muyu-flash-mode.sh preflight
+# 5) 上机：只用脚本，不要手敲 fastboot
+tools/muyu-preflight.sh
 tools/muyu-flash-mode.sh xnu fw/vendor_boot_<名字>.img
+tools/muyu-autoloop.sh                  # 取 32 MiB 窗口并解码
 ```
 
 `board.toml` 的 boot-args 有**约 1000 字节上限**，加参数前先数长度。
+`--owner-trust-cache` / `--data-ramdisk` 是"用现成输入"的写法；用 `--init-data` 时不需要前者。
 
 ---
 
