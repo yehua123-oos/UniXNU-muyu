@@ -102,7 +102,9 @@ jobs:
       - name: Apply the mesa patches and build Turnip
         working-directory: UniXNU
         run: |
-          python3 -c "import json,subprocess,pathlib; r=pathlib.Path('.'); pins=json.loads((r/'scripts/data/adreno-compiler-inputs.json').read_text()); [subprocess.run(['git','-C',str(r/'.cache/mesa-work'),'apply',str(r/p)],check=True) for p in pins['patches']]; print('applied',len(pins['patches']),'mesa patches')"
+          # git -C dir apply FILE resolves FILE relative to dir, so the patch path has to be
+          # absolute; a relative one is looked for inside .cache/mesa-work.
+          python3 -c "import json,subprocess,pathlib; r=pathlib.Path('.').resolve(); pins=json.loads((r/'scripts/data/adreno-compiler-inputs.json').read_text()); [subprocess.run(['git','-C',str(r/'.cache/mesa-work'),'apply',str((r/p).resolve())],check=True) for p in pins['patches']]; print('applied',len(pins['patches']),'mesa patches')"
           python3 scripts/build-turnip-darwin.py --target "${{ inputs.target }}"
 
       - name: Build the bridge, the plugin and the addon
