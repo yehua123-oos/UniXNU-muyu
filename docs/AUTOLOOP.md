@@ -4,8 +4,14 @@
 刷 → 启动 → 等它自己复位 → 进 recovery 拉日志 → 解码 → 报告。
 
 > 来源：`HANDOFF-17-GPU-AND-AUTOLOOP.md` §3（2026-11-13/17 的实测记录）。
-> 那份原文在云端，本文件是从恢复件里抽出来的操作说明；**脚本按文档行为重建**，
-> 首次使用请先 `--dry-run` 跑一遍确认路径。
+>
+> **2026-11-29 更新**：这些脚本的**原文已全部找回** —— 它们在 `~/.workbuddy/traces/` 的
+> `Write` 调用里（954 次 Write，其中 8 次是这些脚本）。仓库 `tools/` 下的
+> `muyu-autoloop.sh` / `muyu-collect.sh` / `muyu-round-report.py` / `muyu-say.sh` /
+> `muyu-collect-diag.sh` / `build-gpu-fix.sh` / `*-27.sh` 现在**都是原文**，
+> 重建版留档在 `tools/original/`（内容相同，仅作对照）。
+>
+> 注意原文里 `W=/Users/diannao/pad7pro-xnu` 是**写死的**（见 §4.6），换机器必须先改。
 
 ---
 

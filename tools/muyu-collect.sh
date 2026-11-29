@@ -1,45 +1,63 @@
-#!/usr/bin/env bash
-# muyu-collect.sh — 设备挂死 / 没有自动复位时用：等它回 fastboot → 恢复 stock →
-#                   recovery 拉 32 MiB 日志 → 解码 → 语音提醒。
+#!/bin/bash
+# 等你按完电源键，把日志收回来。
 #
-# 用法: tools/muyu-collect.sh <TAG> [timeout_s]        (timeout 默认 1800 s = 30 min)
-#       tools/muyu-collect.sh <TAG> 1800 &             ← 常规用法：挂后台，人去按电源键
+# 用在"系统活着、watchdog 没咬、设备挂着"这种必须人工复位的场景：
+#   1. 等 fastboot 重新出现（默认最多 30 分钟，中途可以先去干别的）；
+#   2. 切回 stock vendor_boot（payload ramdisk 下 recovery 起不来，而且这一步恢复充电）；
+#   3. 进 recovery、拉 32 MiB 持久日志窗口、解码；
+#   4. 把 MUYU 探针行打出来，然后语音说一声"好了"。
 #
-# 依据: docs/AUTOLOOP.md §2。
-set -uo pipefail
-source "$(dirname "${BASH_SOURCE[0]}")/muyu-lib.sh"
+# 用法：
+#   tools/muyu-collect.sh usb10-sync [timeout_s] &
+#
+# 注意：它假设设备当前*不在* fastboot（正挂着等复位）。如果已经在 fastboot，会立刻往下走。
+set -u
+W=/Users/diannao/pad7pro-xnu
+cd "$W" || exit 1
 
-TAG="${1:-}"; TIMEOUT="${2:-1800}"
-[ -n "$TAG" ] || { echo "用法: $0 <TAG> [timeout_s]" >&2; exit 2; }
-mkdir -p "$MUYU_LOG_DIR"
-BIN="$MUYU_LOG_DIR/$TAG-window.bin"
-OUT="$MUYU_LOG_DIR/$TAG-logs"
+TAG=${1:?usage: muyu-collect.sh TAG [timeout_s]}
+TIMEOUT=${2:-1800}
 
-echo "== collect: tag=$TAG 等 fastboot 最多 ${TIMEOUT}s =="
-echo "   现在去按电源键（长按 10–15 s → 音量下+电源 进 fastboot）"
+say() { printf '%s %s\n' "$(date +%H:%M:%S)" "$*"; }
+die() { printf 'ERROR: %s\n' "$*" >&2; exit 1; }
+vnotify() { [ -x tools/muyu-say.sh ] && tools/muyu-say.sh -u "${2:-2}" "$1"; }
+fbdev() { fastboot devices 2>/dev/null | grep -q .; }
 
-if ! muyu_wait_fastboot "$TIMEOUT"; then
-  muyu_say "$TAG 等不到 fastboot，放弃"
-  exit 3
-fi
-echo "[1/4] 有 fastboot 了，恢复 stock"
-muyu_restore_stock || muyu_say "恢复 stock 失败"
+say "== 等设备回到 fastboot（最多 ${TIMEOUT}s，这是等人按电源键的那一段）"
+START=$(date +%s)
+while :; do
+    fbdev && break
+    if [ $(( $(date +%s) - START )) -ge "$TIMEOUT" ]; then
+        vnotify "等了很久也没等到设备回到 fastboot。这轮日志先放弃了。" 2
+        die "no fastboot after ${TIMEOUT}s"
+    fi
+    sleep 5
+done
+say "== fastboot 回来了（等了 $(( $(date +%s) - START ))s）"
 
-echo "[2/4] 进 recovery 拉窗口"
-muyu_pull_window "$BIN"; RC=$?
-case "$RC" in
-  0) echo "      窗口 $(stat -f%z "$BIN" 2>/dev/null || stat -c%s "$BIN") 字节" ;;
-  2) muyu_say "窗口大小不对，核对 userdata 几何" ;;
-  *) muyu_say "拉日志失败" ;;
-esac
+say "== 恢复 stock vendor_boot"
+tools/muyu-flash-mode.sh stock 2>&1 | sed -n '/OKAY\|ERROR/p' | sed 's/^/   /'
 
-if [ "$RC" = 0 ]; then
-  echo "[3/4] 解码"
-  muyu_decode_window "$BIN" "$OUT" || true
-  echo "[4/4] 产物: $OUT"
-else
-  echo "[3/4] 跳过解码（窗口不可用）"
-fi
+say "== 进 recovery"
+perl -e 'alarm 60; exec @ARGV' fastboot reboot recovery >/dev/null 2>&1
+for _ in $(seq 1 90); do
+    adb devices 2>/dev/null | grep -qw recovery && break
+    sleep 1
+done
+adb devices 2>/dev/null | grep -qw recovery || { vnotify "恢复模式没有起来，日志取不到。" 3; die "recovery did not come up"; }
 
-muyu_say "日志收集结束 $TAG"
-echo "完成。判读前先看 docs/AUTOLOOP.md §4（单轮不可靠）"
+say "== 拉日志窗口"
+OUT="logs/${TAG}-window.bin"
+adb exec-out 'dd if=/dev/block/sda32 bs=4096 skip=58980347 count=8192 2>/dev/null' > "$OUT" || die "read failed"
+[ "$(stat -f%z "$OUT")" -eq 33554432 ] || die "window is $(stat -f%z "$OUT") bytes, expected 32 MiB"
+
+say "== 解码"
+rm -rf "logs/${TAG}-logs"
+python3 UniXNU-sheng/scripts/read-sheng-log.py --decode "$OUT" --out "logs/${TAG}-logs" 2>&1 | tail -3 | sed 's/^/   /'
+RUN=$(ls -dt "logs/${TAG}-logs"/muyu-* 2>/dev/null | head -1)
+[ -n "$RUN" ] || die "no run decoded"
+
+say "== 探针行"
+grep -a "MUYU USB" "$RUN/msgbuf.txt" | sed 's/^/   /' || say "   (没有 MUYU USB)"
+say "== artifact: $RUN"
+vnotify "第 ${TAG} 轮日志已经收好了。" 1
