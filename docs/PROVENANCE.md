@@ -9,7 +9,7 @@
 | `docs/AUDIT-2026-11-29.md` | 6,990 | `cd00dcaeafb08e88` | 本会话 | 依据原文提炼，逐条带章节号 | ③ |
 | `docs/AUTOLOOP.md` | 6,085 | `31264778df106d7e` | 本会话 | 依据原文提炼，逐条带章节号 | ③ |
 | `docs/CONSISTENCY-2026-11-29.md` | 7,524 | `bbd4f827fd10a722` | 本会话 | 依据原文提炼，逐条带章节号 | ③ |
-| `docs/DISPLAY-PORT-2026-11-29.md` | 7,450 | `940bfc6691142d39` | 本会话 | 依据原文提炼，逐条带章节号 | ③ |
+| `docs/DISPLAY-PORT-2026-11-29.md` | 9,222 | `a7ec0c9a9b8ff04d` | 本会话 | 依据原文提炼，逐条带章节号 | ③ |
 | `docs/GPU17-FINDINGS.md` | 38,129 | `d7c2e9e466eb3dc6` | 本会话 | 依据原文提炼，逐条带章节号 | ③ |
 | `docs/OBSERVABILITY.md` | 4,478 | `2ebfb77b1464fe15` | 本会话 | 依据原文提炼，逐条带章节号 | ③ |
 | `docs/OPERATIONS.md` | 5,130 | `17a0123808a12d2f` | 本会话 | 依据原文提炼，逐条带章节号 | ③ |

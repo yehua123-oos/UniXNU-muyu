@@ -143,3 +143,30 @@ $P unixnu build kernel -D ../UniXNU-muyu
 | `SWAPT` 的 `offered`/`delivered` | 不再出现 `offered>0, delivered=0` |
 | 面板 | 不再是"白屏一下就没"，而是持续有画面 |
 | 回退 | `git checkout main` 即回到 533 行版，镜像不动 |
+
+---
+
+## 附三：这次真的去编了（2026-11-29 14:00–14:15），以及为什么还是编不过
+
+不是没试。四条路都走到头了，每条失败点都在**本仓既有的缺口**上，不是嫁接本身：
+
+| 尝试 | 结果 | 失败点 |
+| --- | --- | --- |
+| `unixnu build kernel -D ../UniXNU-muyu`（27 线） | ✗ | `Root policy preflight failed`：缺 `policies/ipados-27.0.1-24A446/OS/verification.json` |
+| 同上 + `--skip-preflight` | ✗ | 同一处（该 flag 管的是另一件事） |
+| 改用 17 线 profile `--os ipados-17.7.11-21H461` | ✗ | 本仓补丁集面向 XNU **12377**，17 线是 **10063** → `offline-no-iortc-wait.patch` 打不上 |
+| 改用配对的老仓 `UniXNU-muyu-17`（10063 + 格式 1） | ✗ | 它自己的补丁集在 `bsd/kern/kern_exec.c:7174` 处失败（**先于**显示驱动编译） |
+
+顺带解决的两个环境问题（都可复用）：
+
+1. **XNU 源码不必再联网**：`out/feeds/xnu-0b4b910d` 已经是 `d8b8029`（= `xnu-10063.141.1`），
+   只是目录名按 spec 哈希算、与构建期望的 `xnu-b7545ced` 不同。`git clone --shared` 一个副本即可：
+   ```bash
+   cd UniXNU && git clone -q --shared out/feeds/xnu-0b4b910d out/feeds/xnu-b7545ced
+   ```
+2. **root_policies 前置可以临时绕过**（仅用于编译检查，**不要**用这个产物上机）：
+   把 `board.toml` 的 `root_policies = "{tree}/..."` 改成 `false`，编完立刻 `git checkout board.toml`。
+
+**结论**：要验证 `feat/fb-half`，需要一台**能完整编出内核**的环境（有 OS/SystemOS 的 `.dmg`，或修好
+17 线那套 `kern_exec.c` 补丁）。这台工作区两条都给不了 —— 这不是嫁接引入的问题，
+`main` 分支同样编不过。验证命令与判据见附二。
