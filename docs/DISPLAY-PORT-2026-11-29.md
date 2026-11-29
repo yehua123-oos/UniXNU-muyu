@@ -206,3 +206,35 @@ $ nm build/native-legacy-display/NativeLegacyDisplay.o | grep -i half
 `kits/muyu/MuyuGpuPowerProbe.cpp` 引用了框架 `AdrenoHfiStartupConfig` 里不存在的字段
 （`perf_table_v2` / `gmu_dcvs_*`）——`kits/muyu` 与当前 `kits/AdrenoFirmware` 版本不匹配（ISSUE-1k）。
 它在显示对象之后才编译，**不影响本结论**。
+
+
+---
+
+## 附五：**这个镜像测不到这份改动**（2026-11-29 晚核对）
+
+已构建的 `fw/vendor_boot_halffloat.img` 里**没有任何 GPU 路径**：
+
+| 检查 | 结果 |
+| --- | --- |
+| `CONFIG_XNU_NATIVE_ADRENO` | `is not set` |
+| board 的 boot args | 无 `gpu-power` / `fb-gpu` / `gpu-metal` / `gpu-addon` |
+| `build/adreno-metal-plugin/` | 不存在，`NativeAdrenoMetal.bundle` 未构建 |
+| payload 的显示路径 | `offline-legacy-gop=1`，即 **CPU 合成**的 legacy GOP |
+
+而半浮点路径的触发条件，框架注释写得很清楚：
+
+> iPadOS 27's render server picks it for this panel's framebuffer **once a Metal device renders**.
+
+**没有 Metal 设备，就没有 `RGhA` 帧，这份代码就永远不会执行。** 所以刷这个镜像不会给出任何
+关于嫁接是否有效的信号。
+
+### 要真正测它，需要的是同一个镜像里同时具备
+
+1. `CONFIG_XNU_NATIVE_ADRENO=y`（Adreno 驱动进内核）；
+2. board 的 GPU 启动参数：`gpu-power=<n>`、`fb-gpu=1`，以及 `gpu-metal=1`；
+3. `NativeAdrenoMetal.bundle` —— 由 `drivers/AdrenoMetal` + Rust 桥构建，再用
+   `scripts/make-gpu-addon.py` 打包，`unixnu build payload --gpu-addon` 带上（内核在启动时把它写进 Data 卷）；
+4. 上表里缺的框架显示驱动部分（`dpu-scanout` / `vsync-fixed` / fences），否则半浮点帧仍然到不了面板。
+
+这四件是**同一个后续**，不该分开做：只做 1–3 而不做 4，观测到的会是"GPU 渲染了但帧没上屏"，
+又会回到 11-19 那次结论。

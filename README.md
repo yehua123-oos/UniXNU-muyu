@@ -89,9 +89,16 @@ rules are in `docs/AUTOLOOP.md` and `docs/OBSERVABILITY.md`.
 **2026-11-29 — the half-float display path.** The render server picks `RGhA` half float for this
 panel once a Metal device renders, and the framework's display driver converts it; the 533-line fork
 here refused it. That path was grafted (`sheng-fb-half=<1|2>`) and compiles into
-`fw/vendor_boot_halffloat.img`, 64,811,008 bytes, sha256 `30ab666a…` — **built, not flashed**. The
-rest of the framework driver (`dpu-scanout`, `vsync-fixed`, the fence machinery) is still out; the
-porting surface is `docs/DISPLAY-PORT-2026-11-29.md`.
+`fw/vendor_boot_halffloat.img`, 64,811,008 bytes, sha256 `30ab666a…` — **built, not flashed**.
+
+**Flashing it would not test the graft.** This image has no GPU path at all:
+`CONFIG_XNU_NATIVE_ADRENO` is off, the board carries no `gpu-*` boot arguments, and there is no
+Metal plugin bundle, so the display is the CPU-composed `offline-legacy-gop` path. The render
+server only presents `RGhA` **once a Metal device renders** — without one, no half-float frame ever
+arrives and the new code is a no-op. Exercising it needs the GPU stack: the Adreno driver enabled,
+the campaign's `gpu-power`/`fb-gpu`/`gpu-metal` arguments, and the `NativeAdrenoMetal` plugin
+packed by `scripts/make-gpu-addon.py`. That is the image worth building next, and the rest of the
+framework driver (`dpu-scanout`, `vsync-fixed`, fences) belongs in the same push.
 
 Register-level material from the first campaign, still accurate:
 
