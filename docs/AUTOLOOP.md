@@ -93,7 +93,18 @@ python3 <UniXNU-sheng>/scripts/read-sheng-log.py --decode window.bin --out logs/
 **本仓库现已包含**：`muyu-autoloop.sh`、`muyu-collect.sh`、`muyu-lib.sh`（三者按本文档重建，
 首次使用先 `tools/muyu-autoloop.sh --dry-run <img>` 验证路径）。
 
-**仍缺**：`muyu-collect-diag.sh`、`muyu-round-report.py`、`muyu-say.sh`
+`muyu-round-report.py` 也已重建（`--selftest` 可离线自验）：
+
+```bash
+tools/muyu-round-report.py logs/<TAG>-logs/muyu-XXXX/msgbuf.txt
+tools/muyu-round-report.py <msgbuf.txt> --bucket 40 --json
+```
+
+输出：每条探针的次数 / 首末时间 / 40 s 分桶峰值 / 单调计数器的首末值，并给一句判读
+（`在推进` / `**停住**` / `单样本（不能判趋势）`）；`SWAPD` 与 `SWAPT` 单独拆开，避免把
+wait/timeout 当成 offer/complete。
+
+**仍缺**：`muyu-collect-diag.sh`、`muyu-say.sh`
 （原文提到但脚本正文已随本地删除丢失；`muyu-lib.sh` 的 `muyu_say()` 会用系统 `say` 兜底）。
 
 ---
