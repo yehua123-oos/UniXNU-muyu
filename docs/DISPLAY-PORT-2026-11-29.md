@@ -282,3 +282,33 @@ sheng 上有一个**与本板症状同形**的已修 bug，记录在
 
 所以「移植显示驱动」仍然有它自己的价值（`dpu-scanout`、`half-float`、fences），
 但**它不是本板停帧的解法**。`GPU17-FINDINGS` 原来的结论（停帧在合成端）没有被推翻。
+
+
+---
+
+## 附七：PPT 式观感 → GPU 呈现路径的**等回调**结构（2026-11-29）
+
+维护者指出：**纯 CPU 渲染的观感是可用的**（17 线桌面 ~1.4 fps 能操作），所以"像 PPT 翻页"不是
+CPU 合成本身的属性。把两条路径分开看，差异在**这一帧什么时候被放开**：
+
+| | 老驱动（本仓 533 行） | 上游（`GopFramebuffer` main） |
+| --- | --- | --- |
+| 谁放开 `transferred` 闩锁 | **只有**客户端回调：`native_legacy_gpu_complete → gpuComplete() → finishGpuSwap()`（`NativeLegacyDisplay.cpp:421`） | 同上，**外加** `fenceTimer` + `fenceTick()` |
+| 内核侧能否观察完成 | ❌ 没有定时器、没有 IRQ 监视 | ✅ `armFenceWatch()` / `fenceFired()` / `fenceTick()`；可选 Adreno740 的 `native_adreno_arm_display_watch` / `register_display_wake` |
+| 渲染端晚回调时 | 闩锁保持，下一帧被挡在队列外 | `fenceTick()` 在 `!latchRequest && !stagedRequest` 时放开并 `kickSwapQueue()` |
+
+也就是说：**老驱动把"下一帧能不能走"完全押在渲染端的回调时机上**，而 fix280 观测到的正是
+渲染端几十秒才提交一次（`MUYU SUBD` 的 IB 数只有 2–3，`USTEXT` 248 s 里 41 次 commit）。
+两者叠在一起就是"翻页感"。
+
+### 决定性的一次测量（不需要 GPU 栈）
+
+在老的拷贝/GPU 两条路径上各加一行延迟统计即可分辨：
+
+| 统计 | 含义 | 若数值很大说明 |
+| --- | --- | --- |
+| `offer→callback`（μs） | 渲染端回调有多晚 | 等回调结构是瓶颈 → 值得移植 `fenceTimer` |
+| `callback→next offer`（μs） | 下一帧多久才来 | 渲染端自己的节奏（与驱动无关） |
+
+两条都在驱动里能打，一条 `MUYU FBLAT off=<n> cb=<n> next=<n>` 就够；一轮日志即可定性。
+在拿到这两个数之前，**不要**去移植 `pendingSwapTime`（那是 macOS 路径，本板不适用，见附六）。

@@ -21,6 +21,7 @@
 | 7 | **裸块 diag 导出可行**：绕开 APFS，recovery 下 `dd` 就能拿到 `frames.trace` + mesa log | `SHEXR001` blob 69,632 B，解出 830 条 TraceRec | §2.8 / §2.9 |
 | 8 | **不要改 `GpuScanoutClient::serveOne()`** 去"超时后主动 re-offer" —— 方向被推翻 | 逐条论证 | §2.10 |
 | 9 | **`pub` 只有 1 ms，且 `MUYU OFFER`/`SWAP` 计数器是限流的** | fix304 拆解；fix303 的 GFXFAIL 解读因此撤回 | §2.86 / §2.88 |
+| 11 | **PPT 式观感不是 CPU 合成造成的**（维护者 2026-11-29 指出；fix280 数据亦支持）：纯 CPU 路径约 1.4 fps，肉眼可用；3–60 s 一帧的是**GPU 呈现路径**。结构差异：老驱动只在客户端回调 `native_legacy_gpu_complete → finishGpuSwap()` 里放开 `transferred` 闩锁（`NativeLegacyDisplay.cpp:421`），**内核侧没有任何 fence/定时器去观察完成**；上游新增 `fenceTimer` + `fenceTick()` +（可选）Adreno740 的 `native_adreno_arm_display_watch` 独占监视器。没有那套东西时，渲染端晚回调多久，下一帧就被闩多久。见 `docs/DISPLAY-PORT-2026-11-29.md` 附七 |
 | 10 | **禁 `chronod` 是错的**：SpringBoard 在早期直接等它，禁了连锁屏都出不来。`sheng-lite-mask=3` 是当时的替代提议，但 ⚠️ 10-27 的二分表证明「7 项网络 job 的每个真子集都失败」（`docs/history/SHENG-LITE-BISECT.md`），`0x3` 正是其真子集 ⇒ 大概率失败，**不是「未探索的答案」** | chronod 轮 0 次出现但 SpringBoard 118.5 s 后静默；对照 edrbgra 轮 chronod 在跑 | §2.109 / §2.110 |
 
 ## 二、反证条件 —— 什么观测会推翻上面这几条
