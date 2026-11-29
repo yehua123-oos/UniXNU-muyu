@@ -67,6 +67,15 @@
 | 开中断后**面板停止推进帧计数** | 中断路径有问题 | 保持轮询；`muyu-touch-irq=1` 不要开 | ✅ `board.toml` 注释 |
 | `nvt_identify` 返回 -19（ID 不匹配） | 还没读到正确的 MISO / 控制器未被正确选中 | 见 `docs/TOUCH-PORT.md` §下一步 | ⚠️ `gpu/…`/TOUCH-PORT |
 
+## 4.5 日志怎么拿（自动化）
+
+| 场景 | 做法 | 出处 |
+| --- | --- | --- |
+| 想知道内核崩在哪、又不想守屏 | `tools/muyu-autoloop.sh <img>` —— 刷→等自动复位→恢复 stock→recovery 拉 32 MiB→解码 | `docs/AUTOLOOP.md` §1 |
+| 设备挂死、看门狗没咬 | `tools/muyu-collect.sh TAG 1800 &` 然后人去按电源键 | 同上 §2 |
+| 拉回来的窗口大小不是 33554432 B | userdata 布局变了 → 核对 `[userdata]` 几何，别先分析 | 同上 §3 |
+| 只有面板、没有别的通道 | `docs/SCREEN-ONLY.md`；USB CDC / DDR ramoops / UFS reader 三条已放弃 | `docs/ABANDONED-CHANNELS.md` |
+
 ## 5. 工具链 / 刷机
 
 | 症状 | 根因 | 处理 | 出处 |

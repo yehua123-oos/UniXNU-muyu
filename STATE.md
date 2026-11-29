@@ -40,7 +40,8 @@
 2. `FAILURES.md` —— 遇到报错先 grep 这里；末尾有「已排除的假设」
 3. `REPRODUCE.md` —— 四个必须自备的输入 + 构建上机命令
 4. `STATUS.md` —— 分线现状与工作项台账
-5. `docs/HANDOFF-2026-11-07.md`（27 线）/ `docs/history/HANDOFF-2026-11-04.md`（17 线）
+5. `docs/AUTOLOOP.md` —— 无人值守跑一轮 + 自动收日志（`tools/muyu-autoloop.sh`）
+6. `docs/HANDOFF-2026-11-07.md`（27 线）/ `docs/history/HANDOFF-2026-11-04.md`（17 线）
 
 ## 硬性禁令（违反会烧设备）
 
