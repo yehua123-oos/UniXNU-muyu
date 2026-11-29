@@ -1,5 +1,7 @@
 # Building the uke kernel in CI
 
+> 📅 **内容时点：无日期，描述的是 `UniXNU-uke` / braveark 的 CI 构建**（与本板的格式 1 kernel 步骤不是同一套）。本板当前构建流程见 `docs/OPERATIONS.md` 与 `README.md` 的 bootstrap 顺序；两者的共同点是都要求 macOS + Xcode，Linux 停在缺 MIG 上。
+
 The kernel step needs macOS with Xcode: it drives xnu's makefiles with
 `xcodebuild` and the iPhoneOS SDK, and generates Mach stubs with Apple's MIG.
 GitHub's macOS runners have both. `.github/workflows/build-kernel.yml` is the

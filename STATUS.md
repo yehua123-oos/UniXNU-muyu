@@ -14,7 +14,7 @@ The hand-off documents are:
 | Document | Why |
 | --- | --- |
 | `docs/HANDOFF-2026-11-08.md` | the last session: eight rebuilt rounds reconstructed from artefacts, and the restore to stock |
-| `docs/SCREEN-ONLY.md` | where diagnostics are going — the panel is now the only channel |
+| `docs/SCREEN-ONLY.md` | the 2026-11-08 decision that removed the two real-time channels; the panel is what is left of those, not the only way to observe |
 | `docs/BUILD-NAMING.md` | how builds are named and tagged from now on |
 | `porting.toml` | per-area state, findings, limits and the next action for each |
 
@@ -126,7 +126,7 @@ Decided 2026-11-08 (`docs/SCREEN-ONLY.md`):
 - **Linux init_boot + pstore — built, never flashed, now shelved.** v1's hand-rolled boot header
   was rejected by ABL at 14:59; v3/v4 use the stock `init_boot` header and read ramoops at
   `0xa7000000`. v1–v4 appear in no ledger line at all.
-- **Panel — device-verified, and the only channel that has ever produced conclusions.**
+- **Panel — device-verified, and the only *real-time* channel that has produced conclusions.** The after-the-fact window (32 MiB, recovery) is what the round-by-round work uses.
 
 **Both dead channels were then removed, not just declared dead** (2026-11-08, `docs/ABANDONED-CHANNELS.md`):
 the CDC ACM driver and its protocol header, the 17-line `MuyuUsbDebug.c` copy, the whole

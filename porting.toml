@@ -4,9 +4,10 @@ schema_version = 1
 # host-verified / implemented / planned / not-applicable. There is no "unknown": work with no
 # citable evidence is `planned`, and an area with nothing to do is `not-applicable`.
 #
-# The record describes the repository's single board: iPadOS 27.0.1 / 24A446 (board.toml, format 2).
-# The 17.7.11 / 21H461 line is archived at tag `line-ipados-17` (docs/IPADOS17-ARCHIVE.md) and its
-# results appear in findings, marked as the 17 line.
+# The record describes the repository's board: since 2026-11-29 that is iPadOS 17.7.11 / 21H461
+# (board.toml, format 1). The 27.0.1 / 24A446 board is kept whole in board.27.toml with its device
+# patches in patches/xnu-27/, and its results stay in this record marked as the 27 line.
+# Re-run `porting-record.py check` after switching boards: it compares device.* with board.toml.
 #
 # evidence.revision is the commit the result was recorded at — 40 hex digits, because the checker
 # compares it against the repository. Where the original entry carried a round number or a
@@ -16,15 +17,15 @@ schema_version = 1
 [device]
 name = "muyu"
 soc = "SM8635"
-os_profile = "ipados-27.0.1-24A446"
-summary = "Muyu, iPadOS 27.0.1 (24A446) line as the repository's official format 2 board: payload reaches APFS SystemCryptex mount and owner-cache enumeration (panel photo 2026-11-08 14:36); the panel is the only log channel — USB CDC ACM (blocked at DEPCFG, 16 probes accepted / 0 executed) and the Linux pstore/init_boot-reader were abandoned 2026-11-08 and their code removed the same day (docs/ABANDONED-CHANNELS.md); device restored to stock 2026-11-08 16:18 with no recorded reason. 17-line desktop (CPU-composed ~1.4 fps) predates this ledger. GMU cold start + full HFI device-verified 2026-10-30; GX rail blocked; GPU paused since 2026-11-02. The 17.7.11 (21H461) line boots to a CPU-composed desktop (~1.4 fps) and is archived at tag line-ipados-17 (docs/IPADOS17-ARCHIVE.md). See docs/HANDOFF-2026-11-08.md and STATUS.md."
+os_profile = "ipados-17.7.11-21H461"
+summary = "Muyu, iPadOS 17.7.11 (21H461) line as the main board since 2026-11-29: it boots to a CPU-composed desktop at about 1.4 fps and touch works; the display driver is a 533-line fork of the framework's 1,230-line NativeLegacyDisplay.cpp and the half-float surface path was grafted from it on 2026-11-29, building fw/vendor_boot_halffloat.img (not flashed). Observation is automatic log reading through the 32 MiB window in userdata (docs/OBSERVABILITY.md); the real-time channels were removed 2026-11-08 (docs/ABANDONED-CHANNELS.md). The 27.0.1 (24A446) board is paused in board.27.toml: dyld never requests a slide, and its OS/SystemOS images are not in this repository. GMU cold start and full HFI startup were device-verified 2026-10-30; the GX rail is still blocked and GPU work is paused since 2026-11-02. See STATE.md, STATUS.md and docs/OPERATIONS.md."
 
 [[area]]
 id = "configuration"
 status = "host-verified"
 components = ["ArmDTPlatform", "ArmCpu", "SoftwareAES", "XnuPrelink"]
 paths = ["board.toml", "feeds.toml", "unixnu.lock", "configs/muyu-userland_defconfig", "patches/xnu-27/"]
-inputs = ["board.toml is the board (schema_version = 2, soc_source = sm7675, os_profile = ipados-27.0.1-24A446). It is the only board file in the repository; the 17 line is the tag line-ipados-17.",
+inputs = ["board.toml is the board: format 1, the 17.7.11 / 21H461 image (board.27.toml keeps the paused 24A446 board beside it; patches/xnu-27/ holds its device layer).",
   "The SoC layer is pinned in feeds.toml (kind = \"soc\", name = sm7675) at 7f857a8, and unixnu.lock records the same commit, so the two cannot drift.",
   "24A446 kernelcache sha256 38e6d9fa5f789b82... — the same OS-profile member the uke line prelinks against (kernel.json inputs.kernelcache_sha256).",
   "Framework: the ../UniXNU checkout (one framework, upstream main merged plus the 27-line commits), output under out/muyu/ipados-27.0.1-24A446/muyu-userland/."]
@@ -252,7 +253,7 @@ inputs = ["Stock kernel facts (measured 2026-11-08): CONFIG_DEVTMPFS off, CONFIG
   "ABL concatenates init_boot ramdisk after the custom one; boot.img ramdisk is ignored (ramdisk_size=0)."]
 configuration = ["u150-u157: muyu_usb=1 muyu_usb_panic=1; u158/u159: both removed, and the arguments themselves were deleted 2026-11-08. Panel readout needs exec-path prints to be pre-panic."]
 procedure = ["Panel only: boot, photograph the page, read the tag and the previous-panic replay. The USB reader (tools/muyu-usb-log.py) and the Linux init-boot reader no longer exist; their measured constants are archived in docs/ABANDONED-CHANNELS.md §2-§3."]
-findings = ["DECISION 2026-11-08 17:30: USB CDC ACM and the Linux-side log path (init_boot-reader v1-v4, pstore/ramoops) are ABANDONED; the panel is the only output channel. Rationale: USB produced no conclusion in ~29 rounds, the Linux path was never even flashed, while the panel produced a conclusion every round since u143. See docs/SCREEN-ONLY.md.",
+findings = ["DECISION 2026-11-08 17:30: USB CDC ACM and the Linux-side log path (init_boot-reader v1-v4, pstore/ramoops) are ABANDONED; the panel is the only real-time output channel (the after-the-fact 32 MiB window in userdata was never removed and became the workhorse; docs/OBSERVABILITY.md). Rationale: USB produced no conclusion in ~29 rounds, the Linux path was never even flashed, while the panel produced a conclusion every round since u143. See docs/SCREEN-ONLY.md.",
   "[abandoned] USB CDC ACM: ~29 rounds (u128-u159) without a working enumeration; final failure is DEPCFG queued-never-started with the UTMI/eUSB2 PHY apparently suspended (ConnectSpeed reads Full-Speed while dcfg DevSpeed=0/High-Speed); the SUSPHY clears were ordered after endpoint commands, too late for DEPCFG (§60.3).",
   "[abandoned] Twelve of the u136-u147 rounds measured a core that our own reset path had wedged — invalid readouts; the two effective turns were u143 (state onto the framebuffer) and u148 (56-row log page): after the observation method was fixed, three rounds reached 'only DEPCFG left'.",
   "[abandoned] The pstore/init_boot-reader channel was built (v3/v4) and host-verified for header/layout only; it was never flashed or run.",
@@ -260,7 +261,7 @@ findings = ["DECISION 2026-11-08 17:30: USB CDC ACM and the Linux-side log path 
   "Version tag discipline is broken: the round number is hardcoded per printf (one image carries both '(u151)' and '(u155)'), which made the 11-08 round reconstruction draw a wrong conclusion until corrected in HANDOFF-2026-11-08 §3.5.",
   "CORRECTION 2026-11-08 17:50 (maintainer): the screen capabilities were NOT missing — the iOS 17 line (21H461) already implemented single-source build tags (sheng-build-tag -> BootProgress.c:194,509), auto page rotation (BootUiTraceProbe.c page=(seconds/8)%pages with a 'STACK64 n/pages' label, present as a string in the flashed 17-line images), panic replay (BravearkLastLog.c pram FUNK printed by the next boot + ramoops ring), crash-report rendering (MuyuCrashLog.c, muyu-crash-* in the flashed images), watchdog autoreset (sheng-autoreset), the 48-row diagnostic page, and a dozen check-boot-*.py validators — all archived verbatim in package/ (= kits/muyu/ on the 27 tree). The 27 kernel simply dropped them at link/config time: only _boot_progress_poll/_tag remain, no STACK64, 25 boot args vs the 17 line's 68. See docs/SCREEN-ONLY.md §3.",
   "Honest caveat: the flashed 17-line builds also ran the BootProgress layer as weak stubs (LegacyDisplayStubs.c: 'the first-console configuration disables the BootProgress layer'; every muyu defconfig has CONFIG_XNU_BOOT_PROGRESS unset; the one config that sets it, muyu-full-plus_defconfig, self-declares 'does not build from a clean tree yet'). The 17-line panel showed console text + STACK64 + MUYU probe rows, not the 48-row page. Porting = enabling the layer, not writing it."]
-completion = ["Framebuffer log pages give full boot context from a single photograph; that is the accepted, only channel."]
+completion = ["Framebuffer log pages give full boot context from a single photograph; that is the accepted real-time channel. Round-by-round work uses the 32 MiB window instead (docs/OBSERVABILITY.md)."]
 limits = ["No real-time channel; information is capped by panel area (~230x40 chars per page) and requires a person to photograph; nothing is machine-readable; event ordering relies on tick numbers printed on the page; a dark panel loses everything, so the pram panic page is the lifeline."]
 next_action = ["Per docs/SCREEN-ONLY.md §4, port back instead of designing new: set CONFIG_XNU_BOOT_PROGRESS=y + CONFIG_XNU_NATIVE_LEGACY_DISPLAY=y on the 27 defconfig, relink BootProgress/BootUiTraceProbe/BravearkLastLog/MuyuCrashLog from kits/muyu via the existing build-native-legacy-display.py and build-boot-log.py, put sheng-build-tag on the vendor_boot cmdline, then run the check-boot-*.py suite as the flash gate. (The files.arm64 USB registration was already dropped with the driver on 2026-11-08 — the wip screen patch now registers only muyu_debug.c.)"]
 evidence = [

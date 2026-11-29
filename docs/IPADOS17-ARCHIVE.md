@@ -1,6 +1,10 @@
 # The iPadOS 17 line is a tag, not a board
 
 > 📌 **历史记录（内容截至 2026-11-08）。** 当前状态见 `STATE.md`，操作以 `docs/OPERATIONS.md` 为准，文档间冲突的裁定见 `docs/CONSISTENCY-2026-11-29.md`。
+>
+> ⚠️ **更正（2026-11-29）**：本文说"17 线是一个 tag，不是 board"——**那已经不再成立**。
+> 17 线现在是 `board.toml`（主线），27 线反过来成了 `board.27.toml`。本文其余部分保留为
+> 11-08 当时的历史说明，**不要按它切换线路**；切换方式见 `docs/OPERATIONS.md` §1。
 
 
 The repository has one board (`board.toml`, format 2, iPadOS 27.0.1 / 24A446). Until 2026-11-08 it
