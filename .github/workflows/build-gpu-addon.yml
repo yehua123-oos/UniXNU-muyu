@@ -50,7 +50,7 @@ jobs:
           # revision. Upstream main has since reorganised patches/mesa (35 entries against
           # 24 here) and freedreno-tools-nir.patch no longer resolves there, which is how
           # the first run of this workflow failed. Bump this together with the pins.
-          ref: '8542980'
+          ref: '8542980d02b4d2cc5c32ee3542de1760b2562aac'
           path: UniXNU
 
       - name: Report the runner toolchain
