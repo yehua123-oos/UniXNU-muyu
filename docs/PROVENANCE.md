@@ -12,7 +12,7 @@
 | `docs/DISPLAY-PORT-2026-11-29.md` | 9,222 | `a7ec0c9a9b8ff04d` | 本会话 | 依据原文提炼，逐条带章节号 | ③ |
 | `docs/GPU17-FINDINGS.md` | 38,129 | `d7c2e9e466eb3dc6` | 本会话 | 依据原文提炼，逐条带章节号 | ③ |
 | `docs/OBSERVABILITY.md` | 4,478 | `2ebfb77b1464fe15` | 本会话 | 依据原文提炼，逐条带章节号 | ③ |
-| `docs/OPERATIONS.md` | 5,754 | `82350d177bdf458d` | 本会话 | 依据原文提炼，逐条带章节号 | ③ |
+| `docs/OPERATIONS.md` | 6,546 | `4ea9ba0c78a67197` | 本会话 | 依据原文提炼，逐条带章节号 | ③ |
 | `docs/RECOVERY-2026-11-29.md` | 10,141 | `7230f4fdcc6b4ce1` | 本会话 | 依据原文提炼，逐条带章节号 | ③ |
 | `docs/SIBLINGS-2026-11-29.md` | 7,596 | `f723a4d681d79612` | 本会话 | 依据原文提炼，逐条带章节号 | ③ |
 | `docs/history/ALIGNMENT-2026-11-01.md` | 5,529 | `1fabd8dd2920ef0b` | ~/.dsh/sessions | Write 调用的 content，逐字 | ② |

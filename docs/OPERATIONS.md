@@ -117,6 +117,8 @@ preflight → flash(base 已对) → boot → 观测(闭环) → 判读(round-re
 | --- | --- | --- |
 | ISSUE-1 | **17 线补丁层不完整**：5 个补丁在 XNU 10063 上打不上（4 个上下文过期 + 1 个文件截断），已移入 `patches/xnu/wip/stale-2026-11-29/` | 编到 owner-root 断言处就停；重基这 5 个补丁才能完整复现历史镜像 |
 | ISSUE-1b | **27 线（24A446）的构建需要 OS/SystemOS 两个 dmg**，本仓无此输入（只有 trustcache），要么下载要么外带 | 27 线当前编不了 |
+| ISSUE-1d | **17 线从零构建会逐个缺中间产物**：当前框架的归档顺序与 17 线 `board.toml` 的 `archives` 列表不一致（例：`build-native-aes-bindings.py` 找 `build/software-aes/NativeAES.o`，而 `build-arm-driver.py SoftwareAES` 写到 `build/native-aes/SoftwareAES.o`；`build-ufs-original-bindings.py` 又要 `build/native-prelink/…macho`，那是 prelink 阶段的产物） | 从零构建在 archive-09 附近停；要么逐个修路径，要么把框架钉到 17 线同年代的 commit |
+| ISSUE-1e | `configs/muyu-compile-check_defconfig` 存在只为**编译检查**：它关掉 `OWNER_CACHE_MOUNT/STARTUP/DATA_MOUNT/UNION_SYSTEMOS`，绕开核心脚本要求的真实 verified-root 策略 | 产物**不可刷机**，仅用于验证代码能否编译 |
 | ISSUE-1c | `xnu-work` 里 `bsd/sys/make_symbol_aliasing.sh` 找不到 `availability.pl`（stock Xcode SDK 不带），须回退到 `XNU_AVAILABILITY_PL` | 已在本机打过补丁，但 `xnu-work` 重建后会丢 |
 | ISSUE-2 | 27 线是否也用同一个 32 MiB 窗口，没有记录 | 27 线的观测可能要退回拍屏 |
 | ISSUE-3 | `muyu-collect-diag.sh` 需要的 `sheng-diag-export` 启动参数未在 `board.toml` 里固化 | 诊断导出要手工加参数 |
