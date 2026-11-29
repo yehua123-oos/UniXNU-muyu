@@ -21,7 +21,32 @@
 | 9 | **`pub` 只有 1 ms，且 `MUYU OFFER`/`SWAP` 计数器是限流的** | fix304 拆解；fix303 的 GFXFAIL 解读因此撤回 | §2.86 / §2.88 |
 | 10 | **禁 `chronod` 是错的**：SpringBoard 在早期直接等它，禁了连锁屏都出不来。`sheng-lite-mask=3` 是当时的替代提议，但 ⚠️ 10-27 的二分表证明「7 项网络 job 的每个真子集都失败」（`docs/history/SHENG-LITE-BISECT.md`），`0x3` 正是其真子集 ⇒ 大概率失败，**不是「未探索的答案」** | chronod 轮 0 次出现但 SpringBoard 118.5 s 后静默；对照 edrbgra 轮 chronod 在跑 | §2.109 / §2.110 |
 
-## 二、逐轮导航（机器抽取，仅用于定位；措辞不是原文结论）
+## 二、反证条件 —— 什么观测会推翻上面这几条
+
+**这一节比结论本身重要。** 这台机器上至少有 4 次"已定论"后来被自己的下一轮推翻
+（§2.27→§2.34、§2.303→§2.86、§2.109→§2.110）。所以每条结论都写明**它的死法**：
+出现什么读数就该撤回它。
+
+| # | 结论 | 反证条件（出现即撤回） | 撤回后往哪看 |
+| --- | --- | --- | --- |
+| 1 | GPU 侧健康，停帧在合成端 | GMEM 已为 1.5 MiB 且 `MUYU ACK=0` 的情况下，仍出现帧数停在 1–3 之后**完全无 offer**，且 `SWAPT w=` 持续增长 | 合成端（CoreAnimation / backboardd 的 commit 决策） |
+| 2 | GMEM 1.5 MiB 是正确值 | `MUYU HWFP gmem span` ≠ `17f000`；或 1.5 MiB 下 `MUYU ACK` 再次出现 | 回到 `gpuHwInit()` 的 `GMEM_RANGE_MAX` 与 DT 里的 gmem |
+| 3 | "spin 的内核线程"是 idle 线程 | `MUYU STUCK` 的 `C=` 反查出来**不是** `_idle_thread`，而是某把锁的 `*_lock` / `lck_mtx_*` | 回到 §2.33 的 wait_event/continuation 采集，按真锁重新定位 |
+| 4 | SpringBoard 卡在 `SBHIconManager` 初始化 | 符号化后主线程停在别的帧（如 CFPrefs / XPC reply） | 用 fix257 那套 dyld image 列表 + ASLR 反查重做符号化 |
+| 5 | 面板 10-bit 导致 b3a8 | DT 里 `qcom,sde-csc-type` 不是 `csc-10bit`；或在 8-bit 面板上复现 b3a8 | 回到 `DISPLAY-RESOLUTION.md` 的格式链 |
+| 6 | `frames.trace` 空是因为没落盘 | 加了每 8 轮 `fsync` 之后 trace 仍为空 | 检查 `MuyuFrameDiagExport` 的导出区偏移与 `export_below` |
+| 7 | 裸块 diag 导出可行 | `dd` 出的 blob 里找不到 `SHEXR001` 魔数 | 导出区起点算错（`58980347-65536`）或 userdata 几何变了 |
+| 8 | 不要改 `serveOne()` | 观测到 offer 队列里有**滞留未取的帧**（`offered > delivered` 且持续） | 那才说明消费端该主动 re-offer |
+| 9 | `pub` 1 ms、计数器限流 | 同一秒内 `MUYU OFFER`/`SWAP` 增长超过观测到的上限 | 计数器本身在限流，任何"没变化"的判读都不可信 |
+| 10 | 禁 `chronod` 是错的 | 禁用后**能到锁屏**（与 §2.110 相反） | `sheng-lite` 的 21 项表需要整表重测 |
+
+### 用一句话概括
+
+**任何"计数不变"的结论，先问三件事**：计数器是不是被限流了（#9）、采样是不是只有一条（`muyu-round-report.py` 会把它标成"单样本"）、
+这条读数是不是在**另一个命名空间**里（`[102]` 是 pid，`tid=102` 是线程 id，项目里踩过）。
+
+
+## 三、逐轮导航（机器抽取，仅用于定位；措辞不是原文结论）
 
 | 章节 | 该节首句 |
 | --- | --- |

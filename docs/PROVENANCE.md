@@ -8,7 +8,7 @@
 | --- | --- | --- | --- | --- | --- |
 | `docs/AUTOLOOP.md` | 6,085 | `31264778df106d7e` | 本会话 | 依据原文提炼，逐条带章节号 | ③ |
 | `docs/CONSISTENCY-2026-11-29.md` | 5,439 | `8872aed063c683a2` | 本会话 | 依据原文提炼，逐条带章节号 | ③ |
-| `docs/GPU17-FINDINGS.md` | 35,462 | `47f52c35a6227daf` | 本会话 | 依据原文提炼，逐条带章节号 | ③ |
+| `docs/GPU17-FINDINGS.md` | 37,997 | `8ce9203ee3a93380` | 本会话 | 依据原文提炼，逐条带章节号 | ③ |
 | `docs/RECOVERY-2026-11-29.md` | 9,125 | `612b8b8f5183aff4` | 本会话 | 依据原文提炼，逐条带章节号 | ③ |
 | `docs/history/ALIGNMENT-2026-11-01.md` | 5,353 | `3210eac32ad55f01` | ~/.dsh/sessions | Write 调用的 content，逐字 | ② |
 | `docs/history/COMPARISON-2026-11-29.md` | 4,529 | `748872dece088a80` | 本会话 | 读遍幸存文档后重写 | ③ |
