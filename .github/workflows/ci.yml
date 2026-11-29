@@ -19,7 +19,9 @@ on:
       - 'package/**'
       - 'patches/**'
       - 'scripts/**'
-      - 'docs/MACOS-BUILD.md'
+      - 'docs/**'
+      - 'tools/**'
+      - '*.md'
       - '.github/workflows/**'
   workflow_dispatch:
 
@@ -64,6 +66,12 @@ jobs:
           for script in scripts/*.sh; do bash -n "$script"; done
           find scripts -name '*.py' -print0 | xargs -0 python3 -m py_compile
           echo 'ok shell and python syntax'
+
+      - name: Check that the documents agree with themselves
+        working-directory: UniXNU-braveark
+        run: |
+          python3 tools/muyu-verify.py
+          shasum -a 256 -c docs/PROVENANCE.sha256
 
       - name: Apply the XNU patch set to a clean tree
         working-directory: UniXNU-braveark
