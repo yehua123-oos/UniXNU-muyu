@@ -83,6 +83,9 @@ jobs:
           # Rust 1.98.0 with rust-src (the bridge is no_std and builds core).
           curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y \
             --default-toolchain 1.98.0 --profile minimal --component rust-src
+          # The bridge cross-builds for the tablet: without this the first crate fails as
+          # "can't find crate for core -- the aarch64-apple-ios target may not be installed".
+          "$HOME/.cargo/bin/rustup" target add --toolchain 1.98.0 aarch64-apple-ios
           echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
 
       - name: Check out the GPU submodules the build includes
