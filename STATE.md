@@ -38,7 +38,8 @@
 
 `sheng`（SM8550/A740）与 `uke` 的官方仓库里有本仓缺的东西，其中两条是结构性的：
 **显示驱动本仓 533 行 vs 框架 1,230 行**（缺 `dpu-scanout` / `fb-half` / `vsync-fixed`），
-以及 **`fb-bgra=1` / `timebase-hz=24000000` 这些 sheng 在用的参数本仓一个都没有**。
+以及若干 sheng 在用的参数本仓没有。⚠️ 但其中 **`fb-bgra` 与 `timebase-hz` 对本仓是空转**
+（前者要 AdrenoMetal，本仓不构建；后者是 macOS profile 的 XNU 补丁），**真正要做的是移植显示驱动**。
 清单与"能借/不能抄"的边界见 `docs/SIBLINGS-2026-11-29.md`。
 
 ## 首要观测手段
