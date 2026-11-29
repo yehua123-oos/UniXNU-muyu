@@ -83,10 +83,23 @@
 | --- | --- | --- | --- |
 | 1 | **内核先死了，不是显示层停** | 同一镜像 481 s vs 176 s：第二轮 175 s 冻结，面板随后关掉；fix280 一轮没发生（"随机，不是每轮必现"） | 高（同一镜像两轮对照） |
 | 2 | **watchdog 咬合时间随机**（233–505 s） | 多轮 reset 时间散在 197–233 s；禁 21 项后仍可能咬合 | 高 |
-| 3 | **UI 起不来是竞态**：SpringBoard 主线程等 backboardd 的同步 `mach_msg`（`_BKSHIDGetNonFlatDeviceOrientation`） | 三轮 `UIApplicationMain=0`、`OFFER=3`，同代码另一轮 146 s 出桌面活到 428 s；触摸 HID 服务挂在自家键盘服务上 | 中高（形态吻合，未定论） |
+| 3 | ~~UI 起不来是竞态~~ **→ 可以排除**：用 `sheng-lite=1` / `sheng-disable-jobs` 禁掉那 21 个已知 job 后，UI 启动不再受这路竞态影响（维护者 2026-11-29 指出；历史亦记录禁用后 `locationd` 零采样、桌面可起） | 见下方"怎么排除" | 已定 |
 | 4 | **持久化状态跨轮残留**：`sheng-data-persist=2` 保留 `/private/var`（`disabled.plist`、`Saved Application State`、缓存） | 上游测试规范要求测前清 `Saved Application State`；本仓 §2.71 记录过"可能 Data 卷残留旧 disabled.plist" | 中（未在本板验证） |
 | 5 | **测量装置本身的差异**：不同轮次的 autoreset 超时不同（481 s vs 232 s），"结束原因"因此不可比 | fix277/278/279 全 232–233 s vs fix280 428 s | 高（这是装置，不是系统） |
 | 6 | **触摸 IC 被自己的初始化推进 doze**，frame counter 冻结 → 被误读成"系统停住" | fix280 `frames` 冻结在 22、`contacts=0`；fix281 去掉 doze 后稳定 120 fps | 高（但**只影响触摸**，不是显示） |
+
+### 怎么排除第 3 条（禁用 21 项，并确认它真的生效）
+
+1. 板上用 `sheng-lite=1`（或按位 `sheng-lite-mask=<hex>`，`sheng-disable-jobs=` 也可）；
+2. **必须确认生效**，因为历史上它是"死参数"过：`XNU_WATCHDOG_POLICY` 曾把
+   `sheng_boot_watchdog_policy()` 整个编译掉，21 项从未写进 `disabled.plist`（fix160 的结论）。
+   修复后（fix264/265 起）调用点无条件生效，判据是 msgbuf 里出现：
+   - `sheng lite mask: 0x2`（或对应位）
+   - `sheng bring-up watchdogd launch policy: 0`
+   - 并且 `locationd` 在**整个 msgbuf 里不出现**（零采样）
+3. 三条任一不成立 ⇒ 这一轮**没有真正禁用**，不能拿它来排除 UI 竞态。
+
+> 也就是说：**"禁 21 项"是方法，"日志里看到 mask 行"才是证据。** 新树第一次构建时务必先确认这一行。
 
 ### 由此得到的三条测量纪律
 
