@@ -52,6 +52,9 @@ jobs:
           # the first run of this workflow failed. Bump this together with the pins.
           ref: '8542980d02b4d2cc5c32ee3542de1760b2562aac'
           path: UniXNU
+          # Turnip's Darwin kernel backend includes drivers/Adreno740/NativeAdrenoABI.h.
+          # Recursive is not an option (some submodules pin commits upstream no longer
+          # serves), so the two the GPU build needs are fetched explicitly below.
 
       - name: Report the runner toolchain
         run: |
@@ -80,6 +83,20 @@ jobs:
           curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y \
             --default-toolchain 1.98.0 --profile minimal --component rust-src
           echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
+
+      - name: Check out the GPU submodules the build includes
+        working-directory: UniXNU
+        run: |
+          python3 -c "import configparser" 2>/dev/null || true
+          for path in drivers/Adreno740 drivers/AdrenoMetal; do
+            url=$(git config -f .gitmodules --get "submodule.$path.url")
+            sha=$(git ls-tree HEAD "$path" | awk '{print $3}')
+            rm -rf "$path"
+            git init -q "$path"
+            git -C "$path" fetch --depth=1 "$url" "$sha"
+            git -C "$path" checkout --detach FETCH_HEAD
+            echo "$path @ $sha"
+          done
 
       - name: Check out the pinned GPU sources
         working-directory: UniXNU
