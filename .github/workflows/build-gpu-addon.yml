@@ -99,6 +99,16 @@ jobs:
           git -C .cache/gpu-reference/metal2vulkan fetch --depth=1 "$repo" "$commit"
           git -C .cache/gpu-reference/metal2vulkan checkout --detach FETCH_HEAD
 
+      - name: Create the compiler venv
+        working-directory: UniXNU
+        run: |
+          # build-turnip-darwin.py expects .cache/mesa-venv/bin/meson; the venv is normally
+          # created by build-boot-runtime.py, which this workflow does not run.
+          python3 -m venv .cache/mesa-venv
+          .cache/mesa-venv/bin/python -m pip install --quiet --upgrade pip
+          .cache/mesa-venv/bin/python -m pip install --quiet -r scripts/requirements-adreno-compiler.txt
+          .cache/mesa-venv/bin/meson --version
+
       - name: Apply the mesa patches and build Turnip
         working-directory: UniXNU
         run: |
