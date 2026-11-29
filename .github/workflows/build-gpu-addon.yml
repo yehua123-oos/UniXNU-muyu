@@ -46,6 +46,11 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: UniXNU/UniXNU
+          # Pinned: the mesa patch names in scripts/data/*.json belong to this framework
+          # revision. Upstream main has since reorganised patches/mesa (35 entries against
+          # 24 here) and freedreno-tools-nir.patch no longer resolves there, which is how
+          # the first run of this workflow failed. Bump this together with the pins.
+          ref: '8542980'
           path: UniXNU
 
       - name: Report the runner toolchain
