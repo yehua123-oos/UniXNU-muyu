@@ -1,5 +1,8 @@
 # HANDOFF-17-GPU-AND-AUTOLOOP —— 行号重建稿（覆盖 1795/3254 行）
 
+> 📌 **历史存档**：这是当时的交接原文，不是现状。现状见 `STATE.md`；与其他文档冲突时以 `docs/CONSISTENCY-2026-11-29.md` 的裁定为准。
+
+
 > 从 `~/.workbuddy/traces/` 里对这份文件的 `Read` / `grep` 输出按行号拼回。
 > **有缺口**：缺口处标 `<!-- 缺 N 行 -->`。原文（993 KB）在云端：
 > <https://www.workbuddy.cn/space/d/HPwNKLiMZSchMce2dWSEiy>

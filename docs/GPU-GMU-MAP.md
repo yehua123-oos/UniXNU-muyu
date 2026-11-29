@@ -1,5 +1,8 @@
 # muyu GMU 板级映射（阶段 1 输入）
 
+> 📌 **历史记录（内容截至 2026-10-29）。** 当前状态见 `STATE.md`，操作以 `docs/OPERATIONS.md` 为准，文档间冲突的裁定见 `docs/CONSISTENCY-2026-11-29.md`。
+
+
 > 全部取自设备自己的 DTB（`fw/stock/dtb_3.dtb`，用 `tools` 里的 FDT 解析验证过），
 > 不是从 sheng 抄的、也不是猜的。对应 `NativeAdrenoGmuPlatform::bind()` 需要的 5 个窗口。
 

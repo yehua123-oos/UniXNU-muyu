@@ -1,5 +1,8 @@
 # HANDOFF-17-GPU-AND-AUTOLOOP（从工具调用 trace 重建）
 
+> 📌 **历史存档**：这是当时的交接原文，不是现状。现状见 `STATE.md`；与其他文档冲突时以 `docs/CONSISTENCY-2026-11-29.md` 的裁定为准。
+
+
 > **来源**：`~/.workbuddy/traces/` 里 73 次 `cat >> HANDOFF-17-GPU-AND-AUTOLOOP.md` 的 heredoc 正文，
 > 按调用时间排序拼接，共 143240 字符。
 >

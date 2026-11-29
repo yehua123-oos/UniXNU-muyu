@@ -1,5 +1,8 @@
 # muyu 只读 GPU 探针 · 首次上机观察清单
 
+> 📌 **历史记录（内容截至 2026-11-04）。** 当前状态见 `STATE.md`，操作以 `docs/OPERATIONS.md` 为准，文档间冲突的裁定见 `docs/CONSISTENCY-2026-11-29.md`。
+
+
 > 目标：一次上机拿到 `muyu-gpu-power` 的读数，确认 XNU 下能不能安全读到 cliffs 的 GPUCC / SMMU，
 > 以及 PLL/RCG 的现场值。**全程只有一次写**（mode 2/3 里的 `gcc_gpu_cfg_ahb` 使能位），
 > 不碰电源域、不碰 SMMU 配置、不启动 GMU。

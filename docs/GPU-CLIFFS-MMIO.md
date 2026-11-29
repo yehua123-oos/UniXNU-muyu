@@ -1,5 +1,8 @@
 # muyu（cliffs / SM8635）GPU MMIO 映射 —— 权威表
 
+> 📌 **历史记录（内容截至 2026-10-29）。** 当前状态见 `STATE.md`，操作以 `docs/OPERATIONS.md` 为准，文档间冲突的裁定见 `docs/CONSISTENCY-2026-11-29.md`。
+
+
 > **为什么有这份文档**：`HANDOFF-2026-10-29` §2.4/§5 里「GPUCC/GCC 偏移 7/8 与上游 SM8650 一致」
 > 的结论**是错的**。cliffs 的 GPUCC 与 SM8650 **不是同一套寄存器布局**（例如 `gpu_cc_ahb_clk`
 > 在 cliffs 是 **0x90c8**，SM8650 是 0x911c）。照抄 sm8650 / sheng 的值去读写，会打到**别的时钟、

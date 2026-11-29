@@ -1,5 +1,8 @@
 # 小米平板 7 Pro (muyu) 运行 UniXNU / iPadOS — 移植工作区
 
+> 📌 **历史存档**：这是当时的交接原文，不是现状。现状见 `STATE.md`；与其他文档冲突时以 `docs/CONSISTENCY-2026-11-29.md` 的裁定为准。
+
+
 状态快照：2026-10-23 20:00（Asia/Shanghai）
 工作目录：`~/pad7pro-xnu`
 

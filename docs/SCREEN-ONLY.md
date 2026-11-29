@@ -1,5 +1,10 @@
 # 只读屏（screen-only）：决定、现状、回植方案
 
+> 📌 **决策记录**：本文是 2026-11-08 的决定/测量，仍然有效；但**观测的第一手段不是拍屏** —— 见 `docs/OBSERVABILITY.md`。
+
+
+
+
 **决定（2026-11-08 17:30，维护者）：** 放弃 USB CDC ACM 调试口；放弃 Linux 侧取日志
 （`init_boot-reader` v1–v4、pstore/ramoops 读取）。**唯一输出通道 = 面板。**
 

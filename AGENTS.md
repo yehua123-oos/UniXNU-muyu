@@ -153,7 +153,8 @@ fastboot flash vendor_boot fw/stock/vendor_boot.img   # 换回安卓的 vendor_b
    `Failed to mount root device @IOKitBSDInit.cpp:984`。回到安卓再测 XNU 之前，
    必须先 `fastboot flash userdata fw/userdata-backup/userdata-root.sparse`（8.9 GB，约 3.5 分钟）。
 12. **删任何东西之前先确认它不是唯一副本** —— 已知唯一副本：`fw/userdata-backup/userdata-root.sparse`、
-   `fw/vendor_boot_lite.img`、`UniXNU` 仓库里那 193 个未提交改动、全部 `*.md`。
+   `fw/vendor_boot_base_96m.img`（历史名 `vendor_boot_lite.img`）、`fw/data-seed.img`、全部 `*.md`。
+   ⚠️ 2026-11-28 全盘删除时，**二进制一条都没救回来**（客户端日志只存文本）；这条禁令就是这么来的。
 
 ---
 

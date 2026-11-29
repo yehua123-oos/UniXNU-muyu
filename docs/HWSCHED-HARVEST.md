@@ -1,5 +1,8 @@
 # HWSCHED / GX 上电取数操作单（Android 侧）
 
+> 📌 **历史记录（内容截至 2026-10-31）。** 当前状态见 `STATE.md`，操作以 `docs/OPERATIONS.md` 为准，文档间冲突的裁定见 `docs/CONSISTENCY-2026-11-29.md`。
+
+
 目的：拿到厂商驱动在真机上**给 GX 上电那一刻**到底写了什么。离线反汇编已经挖完
 （见 `HANDOFF-2026-10-31.md` §18），剩下的答案只在 Android 运行时里。
 

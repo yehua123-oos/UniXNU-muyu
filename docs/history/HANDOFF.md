@@ -1,5 +1,8 @@
 # 交接文档：小米平板 7 Pro（muyu）运行 UniXNU / iPadOS
 
+> 📌 **历史存档**：这是当时的交接原文，不是现状。现状见 `STATE.md`；与其他文档冲突时以 `docs/CONSISTENCY-2026-11-29.md` 的裁定为准。
+
+
 > 写给下一个接手的 AI。读完这份就能直接继续，不需要再问用户历史。
 > 时间：2026-10-24 08:40（Asia/Shanghai）
 > 工作区：`/Users/diannao/pad7pro-xnu`（记作 `$W`）

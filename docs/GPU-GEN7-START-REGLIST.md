@@ -1,5 +1,8 @@
 # gen7 GPU hard-init register list (extracted from `msm_kgsl.ko`)
 
+> 📌 **参考记录（无日期）**：寄存器清单，来源见文内。当前状态见 `STATE.md`，操作以 `docs/OPERATIONS.md` 为准。
+
+
 Source: `fw/android-harvest/msm_kgsl.ko` (`sha256 252a6f8d…`, identical to the
 device's `/vendor/lib/modules/msm_kgsl.ko`). Function **`gen7_start`** at offset
 `0x73ba8`, size `0xa68`. This is the A735/A740 hard-init sequence the vendor runs

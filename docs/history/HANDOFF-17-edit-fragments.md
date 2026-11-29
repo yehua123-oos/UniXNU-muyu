@@ -1,5 +1,8 @@
 # HANDOFF-17 —— Edit 片段补遗（重建稿里没有的 25 段）
 
+> 📌 **历史存档**：这是当时的交接原文，不是现状。现状见 `STATE.md`；与其他文档冲突时以 `docs/CONSISTENCY-2026-11-29.md` 的裁定为准。
+
+
 > 来源：`~/.workbuddy/traces/` 中对 `HANDOFF-17-GPU-AND-AUTOLOOP.md` 的 `Edit` 调用，
 > 只保留 `old_string`/`new_string` 中**在 `HANDOFF-17-lines-recovered.md` 里搜不到**的片段（长度 ≥200 字符）。
 > 这些是行号重建时缺的口子里的原文，按调用时间排列；**没有行号，无法精确定位**，只作补充阅读。

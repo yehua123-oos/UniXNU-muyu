@@ -1,5 +1,8 @@
 # Thermal sensor port (muyu / SM8635 "cliffs")
 
+> 📌 **历史记录（内容截至 2026-11-02）。** 当前状态见 `STATE.md`，操作以 `docs/OPERATIONS.md` 为准，文档间冲突的裁定见 `docs/CONSISTENCY-2026-11-29.md`。
+
+
 **State:** read-only survey **runs on the device** (2026-11-02, first try). Sampling and the
 throttle are the open work.
 

@@ -1,5 +1,8 @@
 # The iPadOS 17 line is a tag, not a board
 
+> 📌 **历史记录（内容截至 2026-11-08）。** 当前状态见 `STATE.md`，操作以 `docs/OPERATIONS.md` 为准，文档间冲突的裁定见 `docs/CONSISTENCY-2026-11-29.md`。
+
+
 The repository has one board (`board.toml`, format 2, iPadOS 27.0.1 / 24A446). Until 2026-11-08 it
 had two board files and the 27-line one had to be copied over the other before a build, which is
 how the 17 line's configuration kept being mistaken for the live one. That is gone: the 17 line

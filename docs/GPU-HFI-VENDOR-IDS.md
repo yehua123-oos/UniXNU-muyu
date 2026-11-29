@@ -1,5 +1,8 @@
 # HFI message ids and payloads — vendor confirmation
 
+> 📌 **历史记录（内容截至 2026-10-31）。** 当前状态见 `STATE.md`，操作以 `docs/OPERATIONS.md` 为准，文档间冲突的裁定见 `docs/CONSISTENCY-2026-11-29.md`。
+
+
 Source: `MiCode/Xiaomi_Kernel_OpenSource`, branch `muyu-v-oss`,
 `drivers/gpu/drm/msm/adreno/a6xx_hfi.h` / `a6xx_hfi.c`.
 Local copies kept in `refs/muyu-vendor-kernel/adreno/` (see its README).
