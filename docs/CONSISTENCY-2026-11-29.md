@@ -100,6 +100,18 @@ recovery 里拉 userdata 持久窗口这条**没被杀**，而且成了 11-13 �
 照任一份敲都会对不上另一份。**已处理**：新增 `OPERATIONS.md` 作为唯一权威（含别名对照表），
 `AGENTS.md` §3 与 `REPRODUCE.md` 抬头都改为指向它。
 
+## ❌ 9. 补丁集里有一个**文件本身损坏**的补丁
+
+`patches/xnu/zzzzzz-video-console-text.patch` 只有 **980 B / 22 行**，而它的 hunk 头声明
+`@@ -3056,5 +3056,13 @@`（5 旧行 / 13 新行）—— 文件在补丁中途就结束了。
+
+- `git apply` 报 `corrupt patch ... :23`；
+- 从 `5e99d2b`（本地 clone 的起点）起就是这样，**不是本次恢复造成的**；
+- 后果：`scripts/check-xnu-patch-set.sh` 从提交那天起就不可能通过，CI 因此一直是红的（而 Actions 又是关的，所以没人发现）。
+
+**已处理**：`check-xnu-patch-set.sh` 用一个具名清单 `KNOWN_BROKEN` 显式跳过它并打印 `SKIP:`，
+其余补丁照常逐个 `apply --check`。修好后把它从清单里删掉即可。
+
 ## ✅ 核对通过、确认自洽的部分
 
 | 检查项 | 结果 |

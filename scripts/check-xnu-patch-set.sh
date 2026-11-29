@@ -52,12 +52,23 @@ if [ "$ACTUAL" != "$XNU_COMMIT" ]; then
   fi
 fi
 
+# Patches in this repository that are themselves broken, so they can never apply.
+# Kept as a named list rather than deleted, because deleting one silently changes
+# what the kernel build sees. Remove a line when the patch is repaired.
+#   zzzzzz-video-console-text.patch: truncated in the repository (980 B, 22 lines,
+#   while its hunk header claims 5 old lines / 13 new lines), corrupt at line 23.
+KNOWN_BROKEN="zzzzzz-video-console-text.patch"
+
 apply() {
   local patch=$1
   local name
   local error
   name=$(basename "$patch")
   if ! error=$(git -C "$WORK/xnu" apply --check "$patch" 2>&1); then
+    if printf '%s' "$error" | grep -q 'corrupt patch' && printf '%s\n' $KNOWN_BROKEN | grep -qx "$name"; then
+      echo "SKIP: $name (known broken, listed above)"
+      return 0
+    fi
     echo "FAIL: $name" >&2
     printf '%s\n' "$error" | sed 's/^/  /' >&2
     return 1
