@@ -178,6 +178,8 @@ that are not in this repository) → `STATUS.md`.
 | `docs/THERMAL-PORT.md`, `docs/TOUCH-PORT.md` | the peripheral ports that are still live |
 | `docs/UKE-CODE-AUDIT.md`, `docs/UKE-FULL-WALKTHROUGH.md` | what the sibling SM7675 port (`UniXNU-uke`) has that this one lacks, and vice versa |
 | `docs/AUTOLOOP.md` | the unattended round: flash, wait for the kernel to restart itself, pull 32 MiB from recovery, decode |
+| `docs/PROVENANCE.md` | where every recovered file came from, with an evidence grade (device-measured / verbatim original / distilled) and a checksum list: `shasum -a 256 -c docs/PROVENANCE.sha256` |
+| `tools/muyu-verify.py` | offline self-check: do the links resolve, are `tools/` and `tools/original/` identical, is every history file registered, do quoted hashes match |
 | `docs/CONSISTENCY-2026-11-29.md` | **read this before trusting any status line**: six places where these documents disagree, which one is newer, and what was corrected |
 | `docs/RECOVERY-2026-11-29.md` | how this repository's missing history was recovered after the working tree was deleted: which local client stores hold `Write`/`Edit`/`Read` content, the recipes, and what could not be recovered |
 | `docs/GPU17-FINDINGS.md` | **one page** on the 17-line GPU campaign: ten decisive findings with section references, and a per-round index |

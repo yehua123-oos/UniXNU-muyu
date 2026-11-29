@@ -6,7 +6,7 @@
 | 文件 | 独有信息（无法从代码推出） |
 | --- | --- |
 | `HANDOFF.md`、`PLAN.md` | 10-23/24 的设备事实与"官方优先"原则 |
-| `HANDOFF-2026-10-25*.md`（4 份） | 触摸从"QUP 通但控制器不应答"到 `id=0e0004326503`（NT36532E）的全过程；两个自家 bug：`setSpiPins()` 从未被调用、`row()` 满 24 行后停机 |
+| `HANDOFF-2026-10-25.md`、`HANDOFF-2026-10-25-TOUCH.md`、`HANDOFF-2026-10-25-TOUCH2.md`、`HANDOFF-2026-10-25-TOUCH3.md` | 触摸从"QUP 通但控制器不应答"到 `id=0e0004326503`（NT36532E）的全过程；两个自家 bug：`setSpiPins()` 从未被调用、`row()` 满 24 行后停机 |
 | `HANDOFF-2026-10-26.md` | **`PREBOARD_SWIPE_FOR_UPGRADE` 定义在 `PreBoard.app/PreBoard.loctable`** —— 锁屏那句 "Swipe up to upgrade" 的出处 |
 | `HANDOFF-2026-10-26-MIGRATION-REVIEW.md` | 对另一份交接的逐条纠错（5 处错，其中 2 处会把下一场带偏） |
 | `HANDOFF-2026-10-27.md` | **AppleKeyStore 三道门**与"发布 AKS 后 PreBoard 消失"的决定性读数 |
