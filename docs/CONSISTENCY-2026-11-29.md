@@ -76,6 +76,19 @@
 
 ---
 
+## ❌ 7. 首要观测手段：仓库说「只有面板」，实践是自动读日志
+
+| 位置 | 说法 |
+| --- | --- |
+| `docs/SCREEN-ONLY.md`（11-08 维护者决定） | 「放弃 USB CDC ACM；放弃 Linux 侧取日志……**唯一输出通道 = 面板**」 |
+| `tools/muyu-autoloop.sh`、`AUTOLOOP.md`、278 轮 GPU 记录 | **每轮都自动 `dd` 出 32 MiB 日志窗口并解码** |
+
+**两者说的不是同一件事**：被拆掉的是 USB CDC 与 Linux pstore 两条实时通道；
+recovery 里拉 userdata 持久窗口这条**没被杀**，而且成了 11-13 之后的主力。
+
+**已处理**：新增 `docs/OBSERVABILITY.md` 明确「首要 = 自动读日志、次要 = 面板」，
+并在 `STATE.md` 与 `FAILURES.md` §4.5 交叉引用。
+
 ## ✅ 核对通过、确认自洽的部分
 
 | 检查项 | 结果 |

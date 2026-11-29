@@ -34,14 +34,23 @@
 | `n` 一直停在 2 | launchd 从未 exec → 查 trust cache / 种子 / 种子 UUID |
 | `MUYU COLD X7` 是 `S0 … H1` | GMU 冷启动成功；`S3 … H0` = HFI 没握上 |
 
+## 首要观测手段
+
+**自动读日志**（`tools/muyu-autoloop.sh`：刷 → 等自复位 → recovery `dd` 32 MiB → 解码 →
+`muyu-round-report.py`），**不是拍屏**。面板只用来补文字抓不到的（`MUYU COLD` 8 行、panic 大字、
+进度条 stage、UI 是否画出图标）。
+口径与 2026-11-08「唯一输出通道 = 面板」的关系见 `docs/OBSERVABILITY.md` —— 被杀的是 USB CDC
+与 Linux pstore 两条，recovery 窗口这条没被杀，而且成了主力。
+
 ## 阅读顺序（5 分钟版）
 
 1. 本页
 2. `FAILURES.md` —— 遇到报错先 grep 这里；末尾有「已排除的假设」
 3. `REPRODUCE.md` —— 四个必须自备的输入 + 构建上机命令
 4. `STATUS.md` —— 分线现状与工作项台账
-5. `docs/AUTOLOOP.md` —— 无人值守跑一轮 + 自动收日志（`tools/muyu-autoloop.sh`）
-6. `docs/HANDOFF-2026-11-07.md`（27 线）/ `docs/history/HANDOFF-2026-11-04.md`（17 线）
+5. `docs/OBSERVABILITY.md` —— **首要观测手段为什么是自动读日志**、与拍屏的分工
+6. `docs/AUTOLOOP.md` —— 无人值守跑一轮 + 自动收日志（`tools/muyu-autoloop.sh`）
+7. `docs/HANDOFF-2026-11-07.md`（27 线）/ `docs/history/HANDOFF-2026-11-04.md`（17 线）
 
 ## 硬性禁令（违反会烧设备）
 
