@@ -46,11 +46,11 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: UniXNU/UniXNU
-          # Pinned: the mesa patch names in scripts/data/*.json belong to this framework
-          # revision. Upstream main has since reorganised patches/mesa (35 entries against
-          # 24 here) and freedreno-tools-nir.patch no longer resolves there, which is how
-          # the first run of this workflow failed. Bump this together with the pins.
-          ref: '8542980d02b4d2cc5c32ee3542de1760b2562aac'
+          # Track main: its bridge applies the full translator patch set (0001...), which is
+          # what gives the iOS target its read_pages path, and its mesa pin carries an empty
+          # patch list, so nothing resolves a patch name that moved. The old pin (8542980) had
+          # two bridge patches and a 24-entry mesa patch set, and failed on both counts.
+          ref: main
           path: UniXNU
           # Turnip's Darwin kernel backend includes drivers/Adreno740/NativeAdrenoABI.h.
           # Recursive is not an option (some submodules pin commits upstream no longer
