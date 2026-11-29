@@ -1,0 +1,130 @@
+name: build-muyu-gpu-addon
+
+# Builds the GPU runtime pieces on a macOS runner: Turnip (freedreno Vulkan with the
+# Darwin kernel backend), the Rust metal2vulkan bridge, the NativeAdrenoMetal plugin and
+# the addon the payload carries.
+#
+# Why in CI: both sources live outside China (gitlab.freedesktop.org and github.com) and
+# measure 12-16 KB/s from the development host, against 5 MB/s to a domestic mirror --
+# and neither source has a domestic mirror. The runner has the same fast link the browser
+# does, so the heavy clones and the two first-time source builds happen there, and only a
+# few megabytes of artefacts come back.
+#
+# Dispatch-only.
+
+on:
+  workflow_dispatch:
+    inputs:
+      target:
+        description: 'Build target (ios = iPadOS 17 arm64, ios27 = arm64e)'
+        required: false
+        default: 'ios'
+
+concurrency:
+  group: build-muyu-gpu-addon-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  HOMEBREW_NO_AUTO_UPDATE: 1
+  HOMEBREW_NO_INSTALL_CLEANUP: 1
+
+jobs:
+  addon:
+    runs-on: macos-latest
+    timeout-minutes: 300
+
+    steps:
+      - name: Check out the device repository
+        uses: actions/checkout@v4
+        with:
+          path: UniXNU-muyu
+
+      - name: Check out UniXNU
+        uses: actions/checkout@v4
+        with:
+          repository: UniXNU/UniXNU
+          path: UniXNU
+
+      - name: Report the runner toolchain
+        run: |
+          sw_vers
+          uname -m
+          xcodebuild -version
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install the host tools
+        run: |
+          brew install cmake ninja unifdef llvm mtools dtc glslang bison
+          echo "$(brew --prefix llvm)/bin" >> "$GITHUB_PATH"
+          echo "$(brew --prefix unifdef)/bin" >> "$GITHUB_PATH"
+          echo "$(brew --prefix bison)/bin" >> "$GITHUB_PATH"
+          # build-turnip-darwin.py requires bison 3.7 or newer; macOS ships 2.3.
+          "$(brew --prefix bison)/bin/bison" --version | head -1
+
+      - name: Install the Rust toolchain the bridge pins
+        run: |
+          # scripts/data/gpu-metal-vulkan-inputs.json and the requirements page ask for
+          # Rust 1.98.0 with rust-src (the bridge is no_std and builds core).
+          curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y \
+            --default-toolchain 1.98.0 --profile minimal --component rust-src
+          echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
+
+      - name: Check out the pinned GPU sources
+        working-directory: UniXNU
+        run: |
+          # The same checkout the build scripts do: init, fetch the exact commit.
+          python3 -c "import json;d=json.load(open('scripts/data/adreno-compiler-inputs.json'))['mesa'];print(d.get('mirror') or d['repository']);print(d['commit'])" > /tmp/mesa.pin
+          repo=$(sed -n 1p /tmp/mesa.pin); commit=$(sed -n 2p /tmp/mesa.pin)
+          mkdir -p .cache/mesa-work
+          git init -q .cache/mesa-work
+          git -C .cache/mesa-work fetch --depth=1 "$repo" "$commit"
+          git -C .cache/mesa-work checkout --detach FETCH_HEAD
+
+          python3 -c "import json;d=json.load(open('scripts/data/gpu-metal-vulkan-inputs.json'))['translator'];print(d.get('mirror') or d['repository']);print(d['commit'])" > /tmp/m2v.pin
+          repo=$(sed -n 1p /tmp/m2v.pin); commit=$(sed -n 2p /tmp/m2v.pin)
+          mkdir -p .cache/gpu-reference/metal2vulkan
+          git init -q .cache/gpu-reference/metal2vulkan
+          git -C .cache/gpu-reference/metal2vulkan fetch --depth=1 "$repo" "$commit"
+          git -C .cache/gpu-reference/metal2vulkan checkout --detach FETCH_HEAD
+
+      - name: Apply the mesa patches and build Turnip
+        working-directory: UniXNU
+        run: |
+          python3 -c "import json,subprocess,pathlib; r=pathlib.Path('.'); pins=json.loads((r/'scripts/data/adreno-compiler-inputs.json').read_text()); [subprocess.run(['git','-C',str(r/'.cache/mesa-work'),'apply',str(r/p)],check=True) for p in pins['patches']]; print('applied',len(pins['patches']),'mesa patches')"
+          python3 scripts/build-turnip-darwin.py --target "${{ inputs.target }}"
+
+      - name: Build the bridge, the plugin and the addon
+        working-directory: UniXNU
+        run: |
+          python3 scripts/build-adreno-metal-plugin.py --target "${{ inputs.target }}" --no-replay
+          python3 scripts/make-gpu-addon.py --publish --no-daemon build/gpuaddon.bin
+          ls -l build/gpuaddon.bin build/adreno-metal-plugin/ || true
+
+      - name: Collect the artefacts
+        if: always()
+        run: |
+          mkdir -p artifacts
+          for f in build/gpuaddon.bin build/adreno-metal-plugin/trust.json; do
+            [ -f "$f" ] && cp "$f" artifacts/
+          done
+          [ -d build/adreno-metal-plugin/NativeAdrenoMetal.bundle ] && \
+            ditto -c -k --sequesterRsrc build/adreno-metal-plugin/NativeAdrenoMetal.bundle \
+              artifacts/NativeAdrenoMetal.bundle.zip
+          shasum -a 256 artifacts/* > artifacts/SHA256SUMS.txt 2>/dev/null || true
+          ls -l artifacts || true
+
+      - name: Upload the artefacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: muyu-gpu-addon-${{ inputs.target }}
+          path: artifacts/
+          if-no-files-found: warn
+          retention-days: 14
