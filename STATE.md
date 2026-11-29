@@ -62,6 +62,7 @@
 - `docs/history/HANDOFF-17-GPU-AND-AUTOLOOP-recovered.md` —— **后期 73 段原文**
   （§2.13 → §2.110，fix221 → fix307，14.6 万字符，来自 `cat >>` heredoc）；
 - `docs/history/HANDOFF-17-lines-recovered.md` —— **按行号拼回**，覆盖 1,795/3,254 行，
-  含 §3 闭环与 §2.9–2.102，缺口 437 处已标注。
+  含 §3 闭环与 §2.9–2.102，缺口 437 处已标注；
+- **先看 `docs/GPU17-FINDINGS.md`** —— 这三份的一页纸索引（十条决定性结论 + 逐轮导航）。
 前段（§1、§2.1–2.12）与 §3 闭环、§4、§5 仍只在云端：
 <https://www.workbuddy.cn/space/d/HPwNKLiMZSchMce2dWSEiy>
