@@ -1,12 +1,13 @@
 # Status and how to continue
 
-**Last updated:** 2026-11-08 · **Device:** Xiaomi Pad 7 Pro (`muyu`, SM8635 "cliffs", Adreno 735)
-**Lines in flight:** iPadOS 27.0.1 (24A446) — main line · iPadOS 17.7.11 (21H461) — fallback that still reaches the desktop
+**Last updated:** 2026-11-29 · **Device:** Xiaomi Pad 7 Pro (`muyu`, SM8635 "cliffs", Adreno 735)
+**Lines in flight:** iPadOS 17.7.11 (21H461) — **main line** since 2026-11-29 · iPadOS 27.0.1 (24A446) — paused, board kept in `board.27.toml`
 **Ledger:** `porting.toml` — 13 areas, every status backed by a citation
 
-**New here? Read `STATE.md` first (30 lines), then `FAILURES.md` before touching anything,
-and `REPRODUCE.md` before building.** This file is the per-line status; those three are the
-entry points that keep a fresh reader (human or AI) from starting at the wrong place.
+**New here? Read `STATE.md`, then `docs/OPERATIONS.md` (paths, commands, order, hard limits),
+then `FAILURES.md` before touching anything, and `REPRODUCE.md` before building.** This file is the
+per-line status; those are the entry points that keep a fresh reader (human or AI) from starting at
+the wrong place.
 
 The hand-off documents are:
 
@@ -30,13 +31,14 @@ slot a (see *Build and flash*).
 
 ## The two lines
 
-| Line | Reaches | Blocker |
+| Line | Reaches | State |
 | --- | --- | --- |
-| **27.0.1 (24A446)** — main | launchd runs boot tasks; `apfs` mounts `SystemCryptex`; the owner cache enumerates `dyld_shared_cache_arm64e` | dyld never requests a slide, so threaded pointers inside cache pages are never rebased |
-| **17.7.11 (21H461)** — fallback | the desktop, CPU-composed at ~1.4 fps; touch works | GPU GX rail; then thermal, which has never been implemented |
+| **17.7.11 (21H461)** — **main** | the desktop, CPU-composed at ~1.4 fps; touch works | the display path's half-float graft is built into `fw/vendor_boot_halffloat.img` (2026-11-29) but **not flashed**; GPU GX rail and thermal remain |
+| **27.0.1 (24A446)** — paused | launchd runs boot tasks; `apfs` mounts `SystemCryptex`; the owner cache enumerates `dyld_shared_cache_arm64e` | dyld never requests a slide, so threaded pointers inside cache pages are never rebased — and the 24A446 OS/SystemOS images are not in this repository, so it cannot be built here |
 
-The 17 line exists because it is a place to stand: it boots a working userland on the same
-kernel and the same panel, so anything that breaks the 27 line can be bisected against it.
+The 17 line became the main line on 2026-11-29 because it is the only one that has reached a
+working userland on this kernel and this panel. The 27 line's board is preserved whole in
+`board.27.toml`; its device patches stay in `patches/xnu-27/`.
 
 ## An unrecorded stretch: 2026-11-11 → 11-22 (GPU)
 
@@ -108,7 +110,13 @@ CPU-side RSC sender exists (`package/MuyuRpmhRsc.{h,c}`, probe mode 17, host-tes
 collected**. Nine register tables and probe modes 1–17 are still in `docs/GPU-PROBE-RUNBOOK.md`;
 nothing needs rediscovering, it needs one flash.
 
-## Diagnostics: the panel is the only channel
+## Diagnostics: automatic log reading is primary, the panel is secondary
+
+**Correction (2026-11-29).** The 2026-11-08 decision removed the two *real-time* channels; it did
+not make the panel the only way to observe. The **after-the-fact** channel — recovery pulls a
+32 MiB window out of `userdata` and decodes it (`tools/muyu-autoloop.sh`) — was never removed, and
+it carried every round of the 11-13 → 11-19 GPU work. The panel remains for what only exists on
+screen for a few seconds. See `docs/OBSERVABILITY.md`.
 
 Decided 2026-11-08 (`docs/SCREEN-ONLY.md`):
 
@@ -139,18 +147,21 @@ re-plant, not a rewrite.
 
 ## Build and flash
 
-**One board file, format 2.** `unixnu` reads `<device>/board.toml` and nothing else, and that file
-is the 27 line:
+**One board file, and it is the 17 line.** `unixnu` reads `<device>/board.toml`; since 2026-11-29
+that is the 17 line, and the 27 line's board sits beside it:
 
 | File | Schema | Line |
 | --- | --- | --- |
-| `board.toml` | 2, `schema_version = 2`, four-layer series | 24A446 — the repository's official identity |
-| tag `line-ipados-17` | 1, dated 2026-11-08 | 21H461 — archived, not a second board |
+| `board.toml` | 1 | 21H461 — **the main line** |
+| `board.27.toml` | 2, `schema_version = 2`, four-layer series | 24A446 — paused; copy it over `board.toml` to build that line |
+| tag `line-ipados-17` | 1, dated 2026-11-08 | the 17 line as it stood on that date |
 
-A 27-line build starts from a clean checkout: no file to copy into place. The 17 line is taken out in
-its own worktree (`git worktree add ../UniXNU-muyu-17 line-ipados-17`) when that image is needed.
+A 27-line build is `cp board.27.toml board.toml` plus the 27-line `unixnu.lock`, and it needs the
+24A446 OS/SystemOS images, which this repository does not carry. The 17-line commands are the ones
+in `docs/OPERATIONS.md`, and a first build must start with the `bootstrap_defconfig` pass so the
+prelink candidate exists — `README.md` shows the loop.
 
-Builds are tagged `<line>-<purpose>-<MMDD><letter>` — `27-scr-1108a`. The tag is generated, not
+Builds are tagged `<line>-<purpose>-<MMDD><letter>` — `17-scr-1129a` for the current line. The tag is generated, not
 typed into `printf`s (that is how a u155 image once read u151):
 
 ```bash
@@ -158,24 +169,25 @@ python3 scripts/build-tag.py next --purpose scr --note "what this round is for"
 python3 scripts/build-tag.py show        # the tag this build will carry
 ```
 
-Then the three steps, with the 24A446 kernelcache. One framework checkout (the merged `UniXNU`),
-and the output directory is the resolver's: `out/muyu/<os_profile>/<config>/`:
+Then the steps, with the 21H461 kernelcache. One framework checkout (the merged `UniXNU`), and the
+output directory is the resolver's — `out/muyu/` for a format 1 board:
 
 ```bash
 cd UniXNU && python3 unixnu build kernel -D ../UniXNU-muyu \
-    --kernelcache out/ipsw/24A446/kernelcache.decompressed
+    --kernelcache out/ipsw/21H461/kernelcache.decompressed
 python3 unixnu build payload -D ../UniXNU-muyu \
-    --kernel out/muyu/ipados-27.0.1-24A446/muyu-userland/kernel/kernel.macho \
-    --unique-chip-id 0000000000000001 --owner-trust-cache /tmp/muyu-static-system.bundle \
-    --data-ramdisk ../fw/data-seed/muyu-data-200g.dbr
-python3 ../UniXNU-muyu/scripts/build-tag.py check out/muyu/ipados-27.0.1-24A446/muyu-userland/kernel/kernel.macho
+    --kernel out/muyu/kernel/kernel.macho \
+    --init-data --ipsw ../fw/iPad_Pro_HFR_17.7.11_21H461_Restore.ipsw \
+    --unique-chip-id 0000000000000001 --kernel-arg pmgr=2
+python3 unixnu bootimg -D ../UniXNU-muyu --uefi ../uefi-muyu --dtb ../fw/stock/dtb_3.dtb
+python3 ../UniXNU-muyu/scripts/build-tag.py check out/muyu/kernel/kernel.macho
 ```
 
-`vendor_boot` is assembled by `scripts/patch-vendor-boot.py` from `fw/vendor_boot_lite.img`; the
-full sequence, including the `set_active a` and the pair-flashing rule, is in the workspace
-`AGENTS.md`. The 17 line keeps its own commands (with `--kernelcache out/ipsw/21H461/...`) and still
-builds from the tag, but its output lands in a format 1 directory (`out/muyu/`), not under the
-27-line path.
+`vendor_boot` is assembled by `scripts/patch-vendor-boot.py` from a base image; the full sequence,
+including the `set_active a` and the pair-flashing rule, is in `docs/OPERATIONS.md`. The stock base
+is not in the repository, but `fw/vendor_boot_17-frag.img` (a 11-22 build) works as one, and that
+is how `fw/vendor_boot_halffloat.img` was produced on 2026-11-29 (64,811,008 bytes, sha256
+`30ab666a…`) — **built, not flashed**.
 
 ## Keeping the 27 line clean
 
@@ -263,24 +275,28 @@ kernels depending on which directory you `cd` into.
 
 ## Next steps, in order
 
-1. **Answer `docs/HANDOFF-2026-11-08.md` §7.** One line: why stock images went back at 16:18.
-2. **Re-plant the screen stack** (`docs/SCREEN-ONLY.md` §4). Turn on `CONFIG_XNU_BOOT_PROGRESS`
-   and `CONFIG_XNU_NATIVE_LEGACY_DISPLAY`, wire the four units back into the fileset, set the
-   build tag, and make the `check-boot-*.py`
-   set a gate before flashing. (The `muyu_usb_debug.c` registration in `bsd/conf/files.arm64` is
-   already gone — removed with the driver on 2026-11-08.) Until the panel can state its own version
-   and replay the previous panic, every round costs a photograph and a guess.
-3. **One 27-line build under the new instrumentation**, `27-scr-…`, flashed as a pair, and read
-   the panel. The target is not progress — it is confirming the dyld-slide blocker still
-   reproduces when the rig can actually report.
-4. **Then the blocker itself**: why dyld never requests a slide, and which job first touches an
-   unrebased threaded pointer.
-5. **Thermal is still unaddressed on both lines.** No zone, no DVFS, `wdt=-1`: the tablet cannot
-   protect itself from sustained load. One read-only survey flash (`muyu-thermal=2`) settles
-   whether the sensors are readable at all.
+1. **Flash `fw/vendor_boot_halffloat.img` and read one round.** It carries the half-float surface
+   path (`sheng-fb-half`). Judge it on `MUYU FBW`'s frame count rising above the 1–3 it
+   stalls at, and on `SWAPT` no longer showing `offered>0, delivered=0`. `tools/muyu-autoloop.sh`
+   does the round unattended; the four readings to check are listed in `docs/DISPLAY-PORT-2026-11-29.md`.
+2. **If the panel keeps a picture, lift the rest of the display driver** — `dpu-scanout`,
+   `vsync-fixed` and the fence machinery — following the same porting-surface note. If it does not,
+   the 533-line file is one `git checkout` away.
+3. **Then the GPU GX rail**: `gpu_cc_gx_gdsc`'s parent is the RPMh ARC voter
+   `pm_v6c_s6_gfx_voter_level`, and this port does not drive the RSC yet, so
+   `CFG_GDSCR.POWER_UP_COMPLETE` never sets.
+4. **Thermal is unaddressed on both lines.** No zone, no DVFS, `wdt=-1`: the tablet cannot protect
+   itself from sustained load. One read-only survey flash (`muyu-thermal=2`) settles whether the
+   sensors are readable at all.
+5. **The 27 line stays paused** until its OS/SystemOS images are supplied; its blocker is recorded
+   below and in `docs/HANDOFF-2026-11-07.md` §12.
 
-GPU stays paused unless the maintainer asks; the tables, the probe modes and the GX result are
-all still here.
+## The 27 line, for when it comes back
+
+dyld never requests a slide, so threaded pointers inside shared-cache pages are never rebased and
+the first job that touches one dies. The shared-cache chain itself is done (16 KiB pager, 47-bit
+`T0SZ_USER`, `map_with_linking_np` page-size fix); the evidence is in `docs/HANDOFF-2026-11-07.md`
+§12 and the panel readouts transcribed in `docs/HANDOFF-2026-11-08.md`.
 
 ## Hard limits to know
 
