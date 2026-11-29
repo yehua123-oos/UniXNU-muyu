@@ -10,7 +10,7 @@
 | `docs/AUTOLOOP.md` | 6,085 | `31264778df106d7e` | 本会话 | 依据原文提炼，逐条带章节号 | ③ |
 | `docs/CONSISTENCY-2026-11-29.md` | 8,731 | `ebe972d4cbb1ab58` | 本会话 | 依据原文提炼，逐条带章节号 | ③ |
 | `docs/DISPLAY-PORT-2026-11-29.md` | 16,811 | `d70a9de9a10edc85` | 本会话 | 依据原文提炼，逐条带章节号 | ③ |
-| `docs/GPU17-FINDINGS.md` | 38,795 | `90ae6ef72ecaacf1` | 本会话 | 依据原文提炼，逐条带章节号 | ③ |
+| `docs/GPU17-FINDINGS.md` | 39,173 | `9aef4466fac65da5` | 本会话 | 依据原文提炼，逐条带章节号 | ③ |
 | `docs/OBSERVABILITY.md` | 4,478 | `2ebfb77b1464fe15` | 本会话 | 依据原文提炼，逐条带章节号 | ③ |
 | `docs/OPERATIONS.md` | 9,504 | `e54c794f84322406` | 本会话 | 依据原文提炼，逐条带章节号 | ③ |
 | `docs/RECOVERY-2026-11-29.md` | 10,141 | `7230f4fdcc6b4ce1` | 本会话 | 依据原文提炼，逐条带章节号 | ③ |
