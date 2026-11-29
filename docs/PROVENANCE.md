@@ -13,7 +13,7 @@
 | `docs/GPU17-FINDINGS.md` | 38,129 | `d7c2e9e466eb3dc6` | 本会话 | 依据原文提炼，逐条带章节号 | ③ |
 | `docs/OBSERVABILITY.md` | 4,478 | `2ebfb77b1464fe15` | 本会话 | 依据原文提炼，逐条带章节号 | ③ |
 | `docs/OPERATIONS.md` | 5,130 | `17a0123808a12d2f` | 本会话 | 依据原文提炼，逐条带章节号 | ③ |
-| `docs/RECOVERY-2026-11-29.md` | 9,125 | `612b8b8f5183aff4` | 本会话 | 依据原文提炼，逐条带章节号 | ③ |
+| `docs/RECOVERY-2026-11-29.md` | 10,141 | `7230f4fdcc6b4ce1` | 本会话 | 依据原文提炼，逐条带章节号 | ③ |
 | `docs/SIBLINGS-2026-11-29.md` | 7,596 | `f723a4d681d79612` | 本会话 | 依据原文提炼，逐条带章节号 | ③ |
 | `docs/history/ALIGNMENT-2026-11-01.md` | 5,529 | `1fabd8dd2920ef0b` | ~/.dsh/sessions | Write 调用的 content，逐字 | ② |
 | `docs/history/COMPARISON-2026-11-29.md` | 4,529 | `748872dece088a80` | 本会话 | 读遍幸存文档后重写 | ③ |
