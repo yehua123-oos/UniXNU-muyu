@@ -3,6 +3,7 @@
 // Reuse the unchanged original generic framebuffer implementation. Unknown
 // backend leaves stop; this class is not yet a published system display.
 #include "OriginalLegacyFramebufferABI.h"
+#include "NativeHalfCodes.h"   // native_half::kLinear / kEncoded (half-float -> 8-bit tables)
 #include <IOKit/IOLib.h>
 #include <IOKit/IOMemoryDescriptor.h>
 #include <IOKit/IOWorkLoop.h>
@@ -53,6 +54,46 @@ extern "C" uint64_t mach_continuous_time(void);
 // either way (no compression is implemented), so the bytes are the same.
 static inline bool nativeBgra(uint32_t format,uint32_t planes) {
     return (format==0x42475241 && !planes) || (format==0x26424741 && planes<=1);
+}
+
+// 64-bit RGBA half float ('RGhA', one plane): iPadOS 27's render server picks it for this panel's
+// framebuffer once a Metal device renders. Ported from the framework's NativeLegacyDisplay.cpp
+// (2026-11-29); the tables are the ones already in NativeHalfCodes.h, which this repository has.
+static inline bool nativeHalf(uint32_t format,uint32_t planes) {return format==0x52476841 && !planes;}
+static inline bool nativeScanoutFormat(uint32_t format,uint32_t planes) {return nativeBgra(format,planes) || nativeHalf(format,planes);}
+// One byte per positive half bit pattern (32768); negative values and NaNs give 0, values of 1.0 and above 255.
+static uint8_t *halfTable() {
+    static uint8_t *table;
+    if(table)return table;
+    uint8_t *made=static_cast<uint8_t *>(IOMalloc(32768));
+    if(!made)return nullptr;
+    unsigned mode=1;PE_parse_boot_argn("sheng-fb-half",&mode,sizeof(mode));
+    const uint16_t *thresholds=mode==2?native_half::kEncoded:native_half::kLinear;
+    unsigned code=0;
+    for(unsigned bits=0;bits<32768;++bits) {
+        while(code<255 && bits>=thresholds[code])++code;
+        made[bits]=(bits>=0x7c00)?(bits==0x7c00?255:0):uint8_t(code);
+    }
+    if(!__sync_bool_compare_and_swap(&table,(uint8_t *)nullptr,made))IOFree(made,32768);
+    return table;
+}
+// Rows of RGBA half floats to the scanout's BGRA rows (alpha opaque).
+static bool convertHalfRows(volatile void *dst,uint64_t dstLength,uint64_t dstStride,const void *src,uint64_t srcLength,uint64_t srcStride,
+                            uint32_t width,uint32_t height) {
+    const uint8_t *table=halfTable();
+    if(!table || dstStride<uint64_t(width)*4 || srcStride<uint64_t(width)*8 || !height ||
+       dstStride*(height-1)+uint64_t(width)*4>dstLength || srcStride*(height-1)+uint64_t(width)*8>srcLength)return false;
+    for(uint32_t y=0;y<height;++y) {
+        const uint64_t *in=reinterpret_cast<const uint64_t *>(static_cast<const uint8_t *>(src)+srcStride*y);
+        volatile uint32_t *out=reinterpret_cast<volatile uint32_t *>(static_cast<volatile uint8_t *>(dst)+dstStride*y);
+        for(uint32_t x=0;x<width;++x) {
+            const uint64_t p=in[x];
+            const uint32_t r=uint32_t(p)&0xffff,g=uint32_t(p>>16)&0xffff,b=uint32_t(p>>32)&0xffff;
+            const uint32_t rv=(r&0x8000)?0:table[r],gv=(g&0x8000)?0:table[g],bv=(b&0x8000)?0:table[b];
+            out[x]=0xff000000u|(rv<<16)|(gv<<8)|bv;
+        }
+    }
+    return true;
 }
 class NativeLegacyDisplay : public IOMobileFramebufferLegacy {
     OSDeclareDefaultStructors(NativeLegacyDisplay)
@@ -281,9 +322,10 @@ public:
         uint64_t length=(uint64_t)width*height*4;
         uint64_t sourceStride=native_legacy_surface_stride(surface);
         uint64_t allocation=native_legacy_surface_allocation(surface);
+        const bool half=nativeHalf(native_legacy_surface_format(surface),native_legacy_surface_planes(surface));
         if(!memory || !memory->metaCast("IOMemoryDescriptor") || !native_legacy_surface_bounds(width,height,sourceStride,allocation,memory->getLength()) ||
            native_legacy_surface_width(surface)<width || native_legacy_surface_height(surface)<height ||
-           !nativeBgra(native_legacy_surface_format(surface),native_legacy_surface_planes(surface)) ||
+           !nativeScanoutFormat(native_legacy_surface_format(surface),native_legacy_surface_planes(surface)) ||
            PE_current_console(&video) || video.v_baseAddr!=bootMapping->getPhysicalAddress() ||
            video.v_width!=width || video.v_height!=height || video.v_depth!=32 || video.v_rotate ||
            !native_legacy_surface_bounds(width,height,video.v_rowBytes,bootMapping->getLength(),bootMapping->getLength())) {
@@ -316,6 +358,19 @@ public:
             bootMapping->getLength(),video.v_rowBytes,reinterpret_cast<const void *>(source->getVirtualAddress()),
             source->getLength(),sourceStride,width,height)) {
             OSSafeReleaseNULL(source);native_legacy_transfer_observed(kIOReturnBadArgument,request,0);return;
+        }
+        if(half) {
+            // Half float is 8 bytes per pixel, so it cannot go through the 4-byte row copy: convert to BGRA rows here.
+            if(!convertHalfRows(reinterpret_cast<volatile void *>(bootMapping->getVirtualAddress()),bootMapping->getLength(),video.v_rowBytes,
+                reinterpret_cast<const void *>(source->getVirtualAddress()),source->getLength(),sourceStride,width,height)) {
+                OSSafeReleaseNULL(source);native_legacy_transfer_observed(kIOReturnBadArgument,request,0);return;
+            }
+            __asm__ volatile("dsb sy" ::: "memory");
+            shadowValid=false;
+            length=uint64_t(width)*height*4;
+            native_legacy_transfer_observed(kIOReturnSuccess,request,length);
+            finishTransfer(request);
+            return;
         }
         // The two content scans read every pixel again; they only describe the first frames (the probe keeps 32).
         if(scanBudget) {
@@ -437,7 +492,7 @@ public:
                     // A surface larger than the display (rows or lines padded to the GPU's alignment) is accepted: only the visible rectangle,
                     // which the request's rectangles already name as the whole display, is copied.
                     if(native_legacy_surface_width(surface)>=width && native_legacy_surface_height(surface)>=height &&
-                       nativeBgra(native_legacy_surface_format(surface),native_legacy_surface_planes(surface)) &&
+                       nativeScanoutFormat(native_legacy_surface_format(surface),native_legacy_surface_planes(surface)) &&
                        memory && memory->metaCast("IOMemoryDescriptor") &&
                        native_legacy_surface_bounds(width,height,native_legacy_surface_stride(surface),
                            native_legacy_surface_allocation(surface),memory->getLength())) {
