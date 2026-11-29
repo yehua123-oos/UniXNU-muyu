@@ -95,3 +95,51 @@ diff -u UniXNU-muyu/drivers/GopFramebuffer/NativeLegacyDisplay.cpp \
 wc -l UniXNU-muyu/drivers/GopFramebuffer/NativeLegacyDisplay.cpp \
       UniXNU/drivers/GopFramebuffer/NativeLegacyDisplay.cpp
 ```
+
+---
+
+## 附二：方案 A 已落地的改动（分支 `feat/fb-half`，未编译验证）
+
+```bash
+git log --oneline feat/fb-half -1
+# 65f51c6 wip(display): graft the half-float path, not yet compiled
+```
+
+改动 58 行（+56/−2），只碰半浮点，不碰 GPU hand-off 与槽 354：
+
+| 位置 | 改动 |
+| --- | --- |
+| `NativeLegacyDisplay.cpp` 头部 | `#include "NativeHalfCodes.h"` |
+| `nativeBgra` 之后 | 新增 `nativeHalf()` / `nativeScanoutFormat()` / `halfTable()` / `convertHalfRows()` |
+| 拷贝路径（两处） | `nativeBgra(...)` → `nativeScanoutFormat(...)` |
+| 拷贝路径（`native_legacy_copy_layout` 之后） | 新增 `if(half){ convertHalfRows(...); finishTransfer(...); return; }` |
+
+**boot-arg 命名**：本仓沿用 `sheng-` 前缀 → **`sheng-fb-half`**（框架里叫 `fb-half`），
+`=2` 表示值已 sRGB 编码。
+
+### 为什么没有编译结果
+
+两条路都断在同一类输入上：
+
+| 命令 | 失败点 |
+| --- | --- |
+| `unixnu build kernel -D ../UniXNU-muyu` | `Root policy preflight failed: .../scripts/policies/ipados-27.0.1-24A446/OS/verification.json` 不存在 |
+| `scripts/build-native-legacy-display.py` | `ModuleNotFoundError: native_prelink`（`kits/XnuPrelink` 由 `unixnu tree` 生成，本 clone 没有） |
+
+这两样都属于 `REPRODUCE.md` §1 列的"不在仓库里的输入"。**要验证这份改动，需要一台能把内核编出来的环境**
+（有 `verification.json` 与 `kits/`），然后：
+
+```bash
+git checkout feat/fb-half
+$P unixnu build kernel -D ../UniXNU-muyu
+# 成功后再 build payload + patch-vendor-boot，用 muyu-autoloop.sh 跑一轮
+```
+
+### 上机时要看什么
+
+| 观测 | 期望 |
+| --- | --- |
+| `MUYU FBW` 的 `n=` | 帧数从 1–3 涨起来（说明半浮点帧被接受并转换） |
+| `SWAPT` 的 `offered`/`delivered` | 不再出现 `offered>0, delivered=0` |
+| 面板 | 不再是"白屏一下就没"，而是持续有画面 |
+| 回退 | `git checkout main` 即回到 533 行版，镜像不动 |
