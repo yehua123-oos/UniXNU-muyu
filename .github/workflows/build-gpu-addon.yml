@@ -92,14 +92,20 @@ jobs:
         working-directory: UniXNU
         run: |
           python3 -c "import configparser" 2>/dev/null || true
-          for path in drivers/Adreno740 drivers/AdrenoMetal; do
+          # Every submodule the tree pins, each at the SHA the tree records. A pin upstream no
+          # longer serves is reported and skipped; the build then names what it actually needs.
+          git config -f .gitmodules --get-regexp '^submodule\..*\.path$' | awk '{print $2}' | while read -r path; do
             url=$(git config -f .gitmodules --get "submodule.$path.url")
             sha=$(git ls-tree HEAD "$path" | awk '{print $3}')
+            [ -n "$sha" ] || { echo "skip $path (not a gitlink)"; continue; }
             rm -rf "$path"
             git init -q "$path"
-            git -C "$path" fetch --depth=1 "$url" "$sha"
-            git -C "$path" checkout --detach FETCH_HEAD
-            echo "$path @ $sha"
+            if git -C "$path" fetch --depth=1 "$url" "$sha" 2>/dev/null; then
+              git -C "$path" checkout --detach FETCH_HEAD
+              echo "ok $path @ $sha"
+            else
+              echo "warn $path @ $sha could not be fetched"
+            fi
           done
 
       - name: Check out the pinned GPU sources
