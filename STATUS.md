@@ -33,7 +33,7 @@ slot a (see *Build and flash*).
 
 | Line | Reaches | State |
 | --- | --- | --- |
-| **17.7.11 (21H461)** — **main** | the desktop, CPU-composed at ~1.4 fps; touch works | the display path's half-float graft is built into `fw/vendor_boot_halffloat.img` (2026-11-29) but **not flashed**; GPU GX rail and thermal remain |
+| **17.7.11 (21H461)** — **main** | the desktop, CPU-composed at ~1.4 fps; touch works | the display path's half-float graft is built into `fw/vendor_boot_halffloat.img` (2026-11-29) but **not flashed**; the compositor stop-frame, the rest of the display driver and thermal remain |
 | **27.0.1 (24A446)** — paused | launchd runs boot tasks; `apfs` mounts `SystemCryptex`; the owner cache enumerates `dyld_shared_cache_arm64e` | dyld never requests a slide, so threaded pointers inside cache pages are never rebased — and the 24A446 OS/SystemOS images are not in this repository, so it cannot be built here |
 
 The 17 line became the main line on 2026-11-29 because it is the only one that has reached a
@@ -99,16 +99,23 @@ is refused once `/private/var` has to be mounted for real.
 | Physical buttons, Novatek touch (`muyu-touch-drv=1`) | works (native IOService) |
 | GPU: CX power, GPUCC clock tree, GPU SMMU | works (hardware-verified) |
 | GPU: GMU cold start + full HFI startup | **works** (2026-10-30, `cold=0 ph=7 proto=0`) |
-| GPU: GX rail, CP, command submission, Metal | **not implemented** — paused 2026-11-02 by the maintainer's decision |
+| GPU: GX rail, CP, command submission, Metal | renders on the 17 line (44 frames / 288 s in `fix219`); the stop-frame is in the **compositor**, not here. `dpu-scanout`/`vsync-fixed`/fences from the framework driver are still out |
+| GPU: half-float surfaces (`RGhA`) | grafted 2026-11-29 (`sheng-fb-half`), in `fw/vendor_boot_halffloat.img`; not flashed |
 | Thermal sensors (TSENS) | survey written and built (`muyu-thermal=<n>`); **never run on the device** |
 | Thermal policy, DVFS, watchdog | **not implemented** |
 
-The GX rail is the reason the GPU stopped: `gpu_cc_gx_gdsc`'s parent supply is the RPMh ARC
-voter `pm_v6c_s6_gfx_voter_level`, so `CFG_GDSCR.POWER_UP_COMPLETE` (bit 16) never sets. A
-CPU-side RSC sender exists (`package/MuyuRpmhRsc.{h,c}`, probe mode 17, host-tested by
-`scripts/check-muyu-rpmh-host.py`) and was flashed, but **the on-device readout was never
-collected**. Nine register tables and probe modes 1–17 are still in `docs/GPU-PROBE-RUNBOOK.md`;
-nothing needs rediscovering, it needs one flash.
+**Correction (2026-11-29).** The GX-rail paragraph that used to be here was the 2026-10-30
+position. The 11-13 → 11-19 campaign ran 278 rounds with the GPU actually rendering, so the rail
+is no longer the blocker: `fix219` drew 44 frames over 288 s, and the stop-frame sits in
+CoreAnimation/backboardd, with SpringBoard's main thread in `SBHIconManager`. What that campaign
+did establish is on one page — `docs/GPU17-FINDINGS.md`: GMEM 3 MiB → 1.5 MiB is the one clean
+fix (faults 7 → 0, frames 1 → 3), the "spinning thread" is `_idle_thread`, and the b3a8/BGRA mix is
+this panel's 10-bit `csc-10bit`.
+
+The 2026-10-30 register work is still accurate and still useful: `gpu_cc_gx_gdsc` is a support-cfg
+GDSC whose parent is the RPMh ARC voter `pm_v6c_s6_gfx_voter_level`, the CPU-side RSC sender is
+`package/MuyuRpmhRsc.{h,c}` (probe mode 17, host-tested), and nine register tables plus probe modes
+1–17 remain in `docs/GPU-PROBE-RUNBOOK.md`.
 
 ## Diagnostics: automatic log reading is primary, the panel is secondary
 
@@ -282,9 +289,9 @@ kernels depending on which directory you `cd` into.
 2. **If the panel keeps a picture, lift the rest of the display driver** — `dpu-scanout`,
    `vsync-fixed` and the fence machinery — following the same porting-surface note. If it does not,
    the 533-line file is one `git checkout` away.
-3. **Then the GPU GX rail**: `gpu_cc_gx_gdsc`'s parent is the RPMh ARC voter
-   `pm_v6c_s6_gfx_voter_level`, and this port does not drive the RSC yet, so
-   `CFG_GDSCR.POWER_UP_COMPLETE` never sets.
+3. **Then the compositor.** The GPU renders; CoreAnimation/backboardd stop offering frames, and
+   SpringBoard's main thread sits in `SBHIconManager`. `docs/GPU17-FINDINGS.md` carries the ten
+   findings and, for each, the reading that would retire it.
 4. **Thermal is unaddressed on both lines.** No zone, no DVFS, `wdt=-1`: the tablet cannot protect
    itself from sustained load. One read-only survey flash (`muyu-thermal=2`) settles whether the
    sensors are readable at all.

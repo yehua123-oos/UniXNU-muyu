@@ -56,37 +56,55 @@ shared-cache chain itself is done (16 KiB pager, 47-bit `T0SZ_USER`, `map_with_l
 page-size fix); evidence in `docs/HANDOFF-2026-11-07.md` §12.
 
 
-## GPU
+## GPU and display
 
-GPU work is **paused** (2026-11-02, maintainer's decision) in favour of getting the 27 line's
-userland up. Everything below was hardware-verified before the pause, and the whole chain is kept
-so it does not have to be re-derived:
+**Two campaigns, and the second one changed the answer.** Both are kept, because the first one's
+register work is what made the second possible.
 
-- `docs/GPU-CLIFFS-MMIO.md` — the cliffs register map (this SoC is **not** register
-  compatible with SM8550/SM8650; the devicetree node names are leftovers).
+**2026-10-30 — the GMU came up.** CX power domain and the GPUCC clock tree, GPU SMMU identity and
+the GMU's stage-1 context, the five GMU memory blocks with the A735 firmware staged and its SHA
+verified, then **GMU cold start + full HFI startup**: `cold=0 ph=7 proto=0 fw=0x00000100
+hfi=0x00000001`, the seven startup commands acknowledged. The GX rail was the blocker at the time
+(`gpu_cc_gx_gdsc`'s parent is the RPMh ARC voter `pm_v6c_s6_gfx_voter_level`).
+
+**2026-11-13 → 11-19 — 278 rounds on the 17 line, and the GPU turned out not to be the problem.**
+With the GPU actually rendering (`fix219`: 44 frames over 288 s), the stop-frame was in the
+compositor, not the driver or the hardware:
+
+- **GMEM window 3 MiB → 1.5 MiB** is the one clean single-variable fix: `use-after-unmap` faults
+  7 → 0, frames 1 → 3, `span=17f000`.
+- **The "spinning kernel thread" is the idle thread** — the box stalls together, it does not wedge
+  on a lock (`C=fffffff00732aab8` resolves to `_idle_thread`).
+- **SpringBoard's main thread sits in `SBHIconManager` initialisation** — that is where "no
+  desktop" lands.
+- **b3a8 and BGRA both appearing is a 10-bit panel** (`csc-10bit`): the render server gives this
+  panel 10-bit and gives sheng 8-bit.
+- The `frames.trace` that "was never written" had not been flushed — `fsync` every 8 rounds makes
+  it complete.
+
+Full page: `docs/GPU17-FINDINGS.md` (ten findings, each with a section reference, and a
+falsification condition per finding). The round harness is `tools/muyu-autoloop.sh`; the judgement
+rules are in `docs/AUTOLOOP.md` and `docs/OBSERVABILITY.md`.
+
+**2026-11-29 — the half-float display path.** The render server picks `RGhA` half float for this
+panel once a Metal device renders, and the framework's display driver converts it; the 533-line fork
+here refused it. That path was grafted (`sheng-fb-half=<1|2>`) and compiles into
+`fw/vendor_boot_halffloat.img`, 64,811,008 bytes, sha256 `30ab666a…` — **built, not flashed**. The
+rest of the framework driver (`dpu-scanout`, `vsync-fixed`, the fence machinery) is still out; the
+porting surface is `docs/DISPLAY-PORT-2026-11-29.md`.
+
+Register-level material from the first campaign, still accurate:
+
+- `docs/GPU-CLIFFS-MMIO.md` — the cliffs register map (this SoC is **not** register compatible with
+  SM8550/SM8650; the devicetree node names are leftovers).
 - `docs/GPU-GMU-MAP.md` — the GMU platform description derived from the device DTB.
-- `docs/GPU-PROBE-RUNBOOK.md` — probe modes 1–17, expected values and judgement trees.
-- `docs/GPU-PORT.md` — the phased plan and what is still missing.
+- `docs/GPU-PROBE-RUNBOOK.md` — probe modes 1–17, expected values, judgement trees.
+- `docs/GPU-PORT.md` — the phased plan from that campaign.
 
-Milestones reached on hardware:
-
-1. CX power domain and the GPUCC clock tree (modes 4–6).
-2. GPU SMMU identity and the GMU's stage-1 SMMU context (mode 9).
-3. The five GMU memory blocks and the A735 firmware staged with its SHA verified (modes 7–8).
-4. **GMU cold start + full HFI startup**: `cold=0 ph=7 proto=0 fw=0x00000100 hfi=0x00000001`
-   (mode 11, 2026-10-30; the HFI startup's seven commands are acknowledged by the firmware).
-
-Two facts worth keeping:
-
-- The GMU firmware chip id is **`0x070b0000`**, recovered from the CM3 image itself
-  (it compares the `GMU_GENERAL_10` mirror against that literal). The catalog-less
-  formula gives `0x4303b000`, which the firmware rejects (`FW_INIT_RESULT=0x901`).
-- The board OPP/BCM policy is generated from the device's own downstream devicetree
-  (`qcom,gpu-pwrup-levels`-style nodes), not from another SKU.
-
-Known blocker: GX rail power-up. `gpu_cc_gx_gdsc`'s parent supply is the RPMh ARC
-voter `pm_v6c_s6_gfx_voter_level`; this port does not drive the RSC yet, so
-`CFG_GDSCR.POWER_UP_COMPLETE` never sets.
+Two facts worth keeping from it: the GMU firmware chip id is **`0x070b0000`** (recovered from the
+CM3 image; the catalog-less formula gives `0x4303b000`, which the firmware rejects with
+`FW_INIT_RESULT=0x901`), and the board OPP/BCM policy is generated from this device's own
+downstream devicetree rather than another SKU's.
 
 ## Build and boot
 
