@@ -160,6 +160,38 @@ def check_provenance():
     return bad
 
 
+def check_staleness(max_age_days=7):
+    """未标注"历史/决策/参考/时点"的文档，最新日期超过 max_age_days 就算过时。
+
+    "今天"默认取仓库里出现的最晚日期，所以检查是确定的：不依赖运行时钟，
+    CI 与本地结论一致。没有日期的未标注文档也算过时——日期本身就是标注。
+    """
+    import datetime
+    docs = sorted(list(ROOT.glob('*.md')) + list(ROOT.glob('docs/*.md')) + list(ROOT.glob('docs/history/*.md')))
+    dated, undated = [], []
+    for f in docs:
+        text = f.read_text(encoding='utf-8', errors='replace')
+        head = text[:1500]
+        if any(mark in head for mark in ('📌', '📅', '历史存档', '历史记录', '决策记录', '参考记录', '约定记录')):
+            continue
+        dates = [datetime.date(2026, int(m), int(d)) for m, d in re.findall(r'2026-(\d\d)-(\d\d)', text)]
+        if not dates:
+            undated.append(f.relative_to(ROOT))
+        else:
+            dated.append((max(dates), f.relative_to(ROOT)))
+    if not dated and not undated:
+        return []
+    horizon = max([d for d, _ in dated], default=None)
+    stale = []
+    if horizon is not None:
+        for d, f in dated:
+            if (horizon - d).days > max_age_days:
+                stale.append((str(f), f'{d} ({(horizon - d).days} 天前)'))
+    for f in undated:
+        stale.append((str(f), '无日期'))
+    return stale
+
+
 def main():
     fails = 0
     print('== muyu-verify ==')
@@ -202,6 +234,12 @@ def main():
     for item in pv:
         print(f'    ✗ {item[0]}: {item[1]}')
     fails += len(pv)
+
+    st = check_staleness()
+    print(f'[7] 未标注文档的时效: {"都在窗口内" if not st else f"{len(st)} 份过时"}')
+    for name, why in st:
+        print(f'    ✗ {name}: {why}')
+    fails += len(st)
 
     print(f'== {"全部通过" if fails == 0 else f"{fails} 项待修"} ==')
     return 0 if fails == 0 else 1
