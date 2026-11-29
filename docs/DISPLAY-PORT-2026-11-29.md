@@ -265,5 +265,20 @@ sheng 上有一个**与本板症状同形**的已修 bug，记录在
 - 不再改写 `this+0x108`，与 VBL ISR 的 `+0x110` 保持一致；
 - Metal 侧另有 `m2v-surface-use-cmdbuf=0` 可把 IOSurface 计数回退到纹理生命周期以隔离该问题。
 
-**所以「移植 1,230 行」不只是补功能，很可能就是停帧的解法。** 本仓 533 行分叉里没有
-`pendingSwapTime`，也没有 `legacy-swap-time`。
+**⚠️ 更正（同日晚，逐行核对上游守卫后）：这段修复是 macOS-only，对本板不适用。**
+
+上游 `GopFramebuffer` 的 `collectCompletionReports` 有两个实现，按 `NATIVE_LEGACY_MACOS` 分开：
+
+| 分支 | 实现 |
+| --- | --- |
+| `#if NATIVE_LEGACY_MACOS` | 完整实现：`SwapInfo` 环、`pendingSwapTime`、`legacy-swap-time`、`native_legacy_swap_info_dispatch` |
+| `#else`（**iOS / iPadOS**） | `if(count)*count=0; return kIOReturnUnsupported;` |
+
+而**本仓 iOS 分支的这段，与上游 iOS 分支逐字相同**（连注释都一样）。也就是说：
+
+- 这不是"本仓缺的修复"，而是 **iPadOS 路径本来就不用这个机制**；
+- C2 三帧卡死那条根因属于 **macOS 的 WindowServer/SkyLight 路径**；
+- 移植 `pendingSwapTime` 到 iPadOS 不会有作用（该回调在本路径不被这样使用）。
+
+所以「移植显示驱动」仍然有它自己的价值（`dpu-scanout`、`half-float`、fences），
+但**它不是本板停帧的解法**。`GPU17-FINDINGS` 原来的结论（停帧在合成端）没有被推翻。
