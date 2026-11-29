@@ -6,10 +6,10 @@
 
 ```
 主线      27.0.1 (24A446)
-卡点      dyld 不提交 slide → 缓存页 threaded pointer 未 rebase → launchd SIGSEGV
-         （esr=0x92000004 / namespace 2 subcode 0xb）
-下一步    u83：在 map_with_linking_np() 与 shared_region_map_and_slide_2_np()
-         两个入口各加计数器，判定 pid 1 走的是哪条（docs/HANDOFF-2026-11-07.md §4）
+卡点      ⚠️ 见 docs/CONSISTENCY-2026-11-29.md §1：本节原写「dyld 不提交 slide / 下一步 u83」
+         是 2026-11-07 的状态，已被 11-17 的 u98 推进。据 11-19 记录，27 线 dyld
+         slide/rebase 在 u98 已打通，真机停在 launchd 拉 job（failed to start!，疑 Data 卷挂载）
+下一步    先读 docs/history/HANDOFF-17-lines-recovered.md 末尾那节（11-19 状态）再决定；u83 已作废
 保底线    17.7.11 (21H461) 已达 iOS 桌面；确定性判据：连续 5 轮 ≥4 轮进桌面
 设备      parked：2026-11-08 刷回原厂 boot/vendor_boot/recovery，之后未再刷
          userdata 里仍是 iPadOS 根 → 原厂安卓挂不上数据分区

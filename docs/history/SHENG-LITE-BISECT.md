@@ -60,5 +60,9 @@ patch-vendor-boot.py ... && fastboot flash vendor_boot ... && fastboot boot ...
 理由是 §2.55 判读 `contextstored` 的 fan-out 串行初始化卡在 identityservicesd / locationd 两个 monitor，
 并**保持 chronod 在**（禁 chronod 会让 SpringBoard 连锁屏都出不来，见 `docs/GPU17-FINDINGS.md` 第 10 条）。
 
-而本表的 `0x1180f` 已经证明「只禁这 7 项就能进桌面」，其中就包含 bit0 + bit1 —— **两者是相容的**，
-差别在于 11-19 那轮还没有 `sheng-lite` 之外的 fan-out 认知。**`mask=3` 本身从未上机验证。**
+而本表证明「只禁这 7 项能进桌面」（`0x1180f`），**且这 7 项的每一个真子集都失败**。
+`mask=3` = bit0 + bit1，是 `0x1180f` 的**真子集** ⇒ 按本表应是**失败**，与 11-19 的推测相反。
+
+> **订正（2026-11-29）**：本文件早先写「两者相容」，**过宽**。11-19 提出 `mask=3` 时手里没有这张表；
+> 两者并看，`mask=3` 更可能落在失败那一类。真要试，先按本表的失败模式准备判据
+> （失败 = 只到 Apple logo、无进度条）。
