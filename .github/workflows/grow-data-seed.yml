@@ -1,5 +1,11 @@
 name: grow-braveark-data-seed
 
+# ⚠️ 2026-11-29：本工作流继承自 UniXNU-braveark，**没有在本板上跑过**。它把本仓 checkout 到
+# 名为 `UniXNU-braveark` 的目录（只是目录名，脚本本身通用），产物名也还叫 braveark-*。
+# 对本板仍有价值：Data 种子在 2026-11-28 的全盘删除中丢了，这里是唯一能重建它的自动化路径；
+# 但卷 UUID 与容器尺寸必须按 board.toml 的 `[userdata]` 改，改完再 dispatch。
+
+
 # Grow an existing 32 MiB Data seed to the uke userdata window without
 # re-fetching the 5 GB OS dmg. The source artifact is the braveark-data-seed from a
 # previous build-braveark-data-seed run; the output is a packed DBRDISK1 with the
