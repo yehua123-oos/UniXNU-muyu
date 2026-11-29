@@ -54,3 +54,49 @@
 | `docs/history/COMPARISON-2026-11-29.md` | 1 |
 | `docs/history/README.md` | 1 |
 | `docs/history/HANDOFF-2026-10-25-TOUCH2.md` | 1 |
+
+## 四、视觉证据（① 类里的图片/录像）—— 已全部丢失，只留引用索引
+
+**这些文件在 2026-11-28 的全盘删除中丢失，且无法从任何客户端存储恢复**：
+`Write`/`Read` 只记录文本，不记录二进制。下表只说明**它们曾在哪份文档里证明什么**，
+用于判断哪些值得重拍。
+
+| 引用路径 | 引用次数 | 首次出现 | 上下文（该行片段） |
+| --- | --- | --- | --- |
+| `logs/vendor_boot_gpu_fix219-clkp-logs/muyu-675b2e5d/msgbuf.txt` | 3 | `docs/history/HANDOFF-17-edit-fragments.md:314` | - 关键数据源 `logs/vendor_boot_gpu_fix219-clkp-logs/muyu-675b2e5d/msgbuf.txt`：fix219 与 fix247 的 kernel ar |
+| `logs/vendor_boot_gpu_fix280-logs/muyu-67526437/msgbuf.txt` | 2 | `docs/history/HANDOFF-17-GPU-AND-AUTOLOOP-recovered.md:724` | `logs/vendor_boot_gpu_fix280-logs/muyu-67526437/msgbuf.txt` 的 `NATIVE-NVT` 全时间线： |
+| `logs/2026-10-25-19-05-35-323.jpg` | 1 | `docs/TOUCH-PORT.md:1216` | 屏幕原图 `logs/2026-10-25-19-05-35-323.jpg`，转正/放大件 |
+| `logs/2026-10-25-19-47-13-293.jpg` | 1 | `docs/TOUCH-PORT.md:1290` | （原图 `logs/2026-10-25-19-47-13-293.jpg`，转正件 `logs/2026-10-25-touch/stage35-crop.png`。） |
+| `logs/2026-10-25-touch/device-truth/regulators-recovery.txt` | 1 | `docs/TOUCH-PORT.md:1067` | `logs/2026-10-25-touch/device-truth/regulators-recovery.txt`（recovery 状态下 name=state 全量）。 |
+| `logs/2026-10-25-touch/device-truth/touch-nodes.txt` | 1 | `docs/TOUCH-PORT.md:1056` | 见 `logs/2026-10-25-touch/device-truth/touch-nodes.txt`。关键三条： |
+| `logs/2026-10-25-touch/dump6-rows.png` | 1 | `docs/TOUCH-PORT.md:1437` | ### 30.3 上机结果（2026-10-25 21:05 截图，`logs/2026-10-25-touch/dump6-rows.png`） |
+| `logs/2026-10-25-touch/stage34-rot.png` | 1 | `docs/TOUCH-PORT.md:1217` | `logs/2026-10-25-touch/stage34-rot.png`、`stage34-rows.png`。原始读数： |
+| `logs/2026-10-25-touch/stage35-crop.png` | 1 | `docs/TOUCH-PORT.md:1290` | （原图 `logs/2026-10-25-19-47-13-293.jpg`，转正件 `logs/2026-10-25-touch/stage35-crop.png`。） |
+| `logs/2026-10-29-20-30-54-132.jpg` | 1 | `docs/GPU-PROBE-RUNBOOK.md:131` | `muyu-gpu-power=3` 的 panic 屏（照片 `logs/2026-10-29-20-30-54-132.jpg`）读数，与清单预期对照： |
+| `logs/2026-10-29-21-17-49-960.jpg` | 1 | `docs/GPU-PROBE-RUNBOOK.md:227` | `logs/2026-10-29-21-17-49-960.jpg`）： |
+| `logs/2026-10-29-gpu/clk-summary-gpu.txt` | 1 | `docs/GPU-CLIFFS-MMIO.md:19` | / 运行中的 Android / `logs/2026-10-29-gpu/clk-summary-gpu.txt`、`logs/2026-10-29-gpu/dmesg.txt` / — / |
+| `logs/2026-10-29-gpu/dmesg.txt` | 1 | `docs/GPU-CLIFFS-MMIO.md:19` | / 运行中的 Android / `logs/2026-10-29-gpu/clk-summary-gpu.txt`、`logs/2026-10-29-gpu/dmesg.txt` / — / |
+| `logs/2026-10-30-18-39-31-476.jpg` | 1 | `docs/GPU-PROBE-RUNBOOK.md:431` | / 失败对照 / `logs/2026-10-30-18-39-31-476.jpg` / `cold=6 ph=5 fw=00000901` / |
+| `logs/2026-10-30-18-46-34-306.jpg` | 1 | `docs/GPU-PROBE-RUNBOOK.md:430` | / 照片 / `logs/2026-10-30-18-46-34-306.jpg` / 成功摘要 / |
+| `logs/2026-11-02-18-24-56-235.jpg` | 1 | `docs/THERMAL-PORT.md:12` | / first device run / `vendor_boot_thermal1.img`, photo `logs/2026-11-02-18-24-56-235.jpg` / |
+| `logs/2026-11-08-14-36-26-878.jpg` | 1 | `docs/HANDOFF-2026-11-08.md:100` | ## 5. u155 面板读数（照片 `logs/2026-11-08-14-36-26-878.jpg` 转录） |
+| `logs/2026-11-08-18-05-12-331.jpg` | 1 | `docs/BUILD-NAMING.md:47` | / 面板照片 / `logs/2026-11-08-18-05-12-331.jpg`（保持相机原名，台账里登记 tag） / |
+| `logs/android-harvest-20261101-135328/dmesg.txt` | 1 | `docs/THERMAL-PORT.md:268` | / Android loads `qcom_tsens.ko` and the driver runs / `logs/android-harvest-20261101-135328/dmesg.tx |
+| `logs/android-harvest-20261101-135328/interrupts.txt` | 1 | `docs/THERMAL-PORT.md:269` | / TSENS interrupts are live (30/32/34, low counts) / `logs/android-harvest-20261101-135328/interrupt |
+| `logs/muyu-XXXX/msgbuf.txt` | 1 | `docs/AUTOLOOP.md:105` | tools/muyu-round-report.py logs/<TAG>-logs/muyu-XXXX/msgbuf.txt |
+| `logs/u88-worktree-untracked.txt` | 1 | `docs/HANDOFF-2026-11-07.md:398` | 未跟踪文件清单 `logs/u88-worktree-untracked.txt`。这是 u73–u88 全部内核改动 + 诊断的离线快照， |
+
+合计 **22** 条路径引用（另有 58 处“照片”、16 处“屏照”的散文式提及，没有文件名）。
+
+### 必须重拍的（文字捕捉不到、只在屏上存在几秒）
+
+| 要拍到的东西 | 什么时候出现 | 判读价值 |
+| --- | --- | --- |
+| **`MUYU COLD` 8 行**（`X7/X6/D0–D5`） | 内核 t+10 s，一闪而过 | 判 GMU 冷启动是 `S0…H1`（成功）还是 `S3…H0`（HFI 没握上） |
+| **panic 大字**（3x 字形） | 崩溃时；若 UI 仍在刷帧会被盖掉 | 唯一能看到内核 panic 文本的通道 |
+| **进度条上的 stage 文本** | 启动中持续打印 | 停住时那一行直接说明停在哪个 boot task |
+| **锁屏是否 "Swipe up to upgrade"** | 用户态起来后 | 区分 PreBoard 升级页与正常锁屏 |
+| **SpringBoard 是否画出图标** | 进桌面后 | 判 GPU 渲染是否真的落到 scanout |
+
+> 拍照规范（踩过坑）：所有照片/视频可能被旋转 90°，先 `exif_transpose` 再判断；
+> console 的 8x16 字拍不清，panic 屏是 3x 字形才可读。见 `docs/AUTOLOOP.md` §4 与各交接文档。
